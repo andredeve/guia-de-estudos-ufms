@@ -1,0 +1,41 @@
+# Plataforma de Estudo & Simulados — TAE UFMS 2026 (Cargo 503)
+
+Guia de Estudo Pessoal e Plataforma de Simulados focada no **Concurso Público TAE UFMS 2026 — Cargo 503: Analista de Tecnologia da Informação / Gestão de Projetos de Software (Campo Grande - 40h)**.
+
+## Matriz Oficial da Prova (60 questões | 100 pontos)
+
+| Disciplina | Questões | Peso | Pontos |
+| :--- | :---: | :---: | :---: |
+| **Conhecimentos Específicos** | 20 | 2 | **40 pts** |
+| **Legislação** | 10 | 2 | **20 pts** |
+| **Raciocínio Lógico** | 10 | 2 | **20 pts** |
+| Língua Portuguesa | 15 | 1 | 15 pts |
+| Língua Inglesa | 5 | 1 | 5 pts |
+
+## Configuração do Supabase
+
+1. Acesse o **SQL Editor** do seu projeto Supabase.
+2. Execute primeiro `supabase/migrations/20260101000000_initial_schema.sql` (tabelas, triggers, RPC `finalize_simulation`, views ponderadas e políticas RLS).
+3. Execute em seguida `supabase/seed.sql` (disciplinas, árvore completa de tópicos do Cargo 503, resumos interativos e questões comentadas alternativa por alternativa).
+
+## Execução Local
+
+```bash
+npm install
+npm run dev
+```
+
+Variáveis no `.env.local`:
+
+```env
+VITE_SUPABASE_URL=https://SEU-PROJETO.supabase.co
+VITE_SUPABASE_ANON_KEY=sb_publishable_SUA_CHAVE
+```
+
+## Deploy no Netlify
+
+O projeto já possui `netlify.toml` configurado com `npm run build`, diretório `dist` e fallback SPA (`/* -> /index.html`).
+
+No painel do Netlify, configure em **Site configuration → Environment variables**:
+- `VITE_SUPABASE_URL` (URL base do projeto Supabase, sem `/rest/v1/`)
+- `VITE_SUPABASE_ANON_KEY` (Publishable key ou anon key)
