@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { AuthScreen } from './components/auth/AuthScreen';
 import { AppShell, type NavTab } from './components/layout/AppShell';
 import { DashboardView } from './components/dashboard/DashboardView';
+import { StudyScheduleView } from './components/schedule/StudyScheduleView';
 import { EditalChecklistView } from './components/checklist/EditalChecklistView';
 import { SyllabusView } from './components/study/SyllabusView';
 import { SimulationHub } from './components/simulations/SimulationHub';
@@ -78,8 +79,10 @@ function AuthenticatedApp() {
           onOpenTopic={handleOpenTopic}
           onStartSimulationHub={() => setActiveTab('simulations')}
           onOpenErrorNotebook={() => setActiveTab('errors')}
+          onOpenSchedule={() => setActiveTab('schedule')}
         />
       )}
+      {activeTab === 'schedule' && <StudyScheduleView />}
       {activeTab === 'checklist' && <EditalChecklistView />}
       {activeTab === 'study' && (
         <SyllabusView

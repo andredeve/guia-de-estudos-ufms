@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import {
   AlertTriangle,
   BookOpen,
+  CalendarClock,
   ClipboardList,
   GraduationCap,
   LayoutDashboard,
@@ -11,8 +12,9 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { ExamCountdownBanner } from '../schedule/ExamCountdownBanner';
 
-export type NavTab = 'dashboard' | 'checklist' | 'study' | 'simulations' | 'errors';
+export type NavTab = 'dashboard' | 'schedule' | 'checklist' | 'study' | 'simulations' | 'errors';
 
 interface AppShellProps {
   activeTab: NavTab;
@@ -40,6 +42,7 @@ export function AppShell({
     badgeTone?: 'error' | 'progress';
   }[] = [
     { id: 'dashboard', label: 'Dashboard Ponderado', icon: LayoutDashboard },
+    { id: 'schedule', label: 'Cronograma & Prova', icon: CalendarClock },
     {
       id: 'checklist',
       label: 'Checklist Edital UFMS',
@@ -119,7 +122,11 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="p-4 m-3 rounded-xl bg-slate-800/80 border border-slate-700/70 text-xs">
+        <div className="px-3 pb-2">
+          <ExamCountdownBanner compact onOpenSchedule={() => handleNav('schedule')} />
+        </div>
+
+        <div className="p-4 mx-3 mb-3 rounded-xl bg-slate-800/80 border border-slate-700/70 text-xs">
           <div className="text-slate-400 font-semibold uppercase tracking-wider text-[10px]">
             Regra do Edital
           </div>

@@ -453,16 +453,7 @@ export const UFMS_EDITAL_CHECKLIST_ITEMS: EditalChecklistItem[] = [
     groupCode: 'L2',
     groupTitle: 'Normativos Internos da UFMS',
     title:
-      'Código de Ética Profissional dos Servidores da UFMS (Resolução nº 426-Coun/UFMS, de 1º de abril de 2026)',
-    officialUrl: 'https://boletimoficial.ufms.br/ato-conteudo-normativo?pid=593987',
-  },
-  {
-    id: 'leg-08',
-    disciplineCode: 'LEG',
-    groupCode: 'L2',
-    groupTitle: 'Normativos Internos da UFMS',
-    title:
-      'Código de Conduta Ética dos Servidores da Fundação UFMS (Resolução nº 496-COUN/UFMS, de 1º de abril de 2026)',
+      'Código de Conduta Ética dos Servidores da Fundação UFMS (Resolução nº 496-COUN/UFMS, de 1º/04/2026 — retificação que substituiu a Res. 426)',
     officialUrl: 'https://boletimoficial.ufms.br/ato-conteudo-normativo?pid=593987',
   },
 

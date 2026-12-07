@@ -23,17 +23,20 @@ import {
 import { useDisciplinePerformance, useTopicPerformance } from '../../hooks/useStudyData';
 import { useErrorNotebook, useSimulationsList } from '../../hooks/useSimulations';
 import { formatDateBR, UFMS_EXAM_MAX_POINTS } from '../../lib/scoring';
+import { ExamCountdownBanner } from '../schedule/ExamCountdownBanner';
 
 interface DashboardViewProps {
   onOpenTopic: (topicId: string) => void;
   onStartSimulationHub: () => void;
   onOpenErrorNotebook: () => void;
+  onOpenSchedule: () => void;
 }
 
 export function DashboardView({
   onOpenTopic,
   onStartSimulationHub,
   onOpenErrorNotebook,
+  onOpenSchedule,
 }: DashboardViewProps) {
   const { data: disciplinePerf = [], isLoading: loadingPerf, error: perfError } = useDisciplinePerformance();
   const { data: topicPerf = [] } = useTopicPerformance();
@@ -125,6 +128,9 @@ export function DashboardView({
 
   return (
     <div className="space-y-6">
+      {/* Contagem Regressiva Oficial da Prova (17/01/2027 às 08h00 MS) */}
+      <ExamCountdownBanner onOpenSchedule={onOpenSchedule} />
+
       {/* Cabeçalho */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
