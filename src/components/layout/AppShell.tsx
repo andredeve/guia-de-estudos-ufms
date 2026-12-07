@@ -5,27 +5,48 @@ import {
   ClipboardList,
   GraduationCap,
   LayoutDashboard,
+  ListChecks,
   LogOut,
   Menu,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
-export type NavTab = 'dashboard' | 'study' | 'simulations' | 'errors';
+export type NavTab = 'dashboard' | 'checklist' | 'study' | 'simulations' | 'errors';
 
 interface AppShellProps {
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   activeErrorsCount: number;
+  editalProgressPct: number;
   children: ReactNode;
 }
 
-export function AppShell({ activeTab, onSelectTab, activeErrorsCount, children }: AppShellProps) {
+export function AppShell({
+  activeTab,
+  onSelectTab,
+  activeErrorsCount,
+  editalProgressPct,
+  children,
+}: AppShellProps) {
   const { user, signOut } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const navItems: { id: NavTab; label: string; icon: typeof LayoutDashboard; badge?: number }[] = [
+  const navItems: {
+    id: NavTab;
+    label: string;
+    icon: typeof LayoutDashboard;
+    badge?: string | number;
+    badgeTone?: 'error' | 'progress';
+  }[] = [
     { id: 'dashboard', label: 'Dashboard Ponderado', icon: LayoutDashboard },
+    {
+      id: 'checklist',
+      label: 'Checklist Edital UFMS',
+      icon: ListChecks,
+      badge: `${editalProgressPct}%`,
+      badgeTone: 'progress',
+    },
     { id: 'study', label: 'Ementa & Resumos', icon: BookOpen },
     { id: 'simulations', label: 'Simulados UFMS', icon: ClipboardList },
     {
@@ -33,6 +54,7 @@ export function AppShell({ activeTab, onSelectTab, activeErrorsCount, children }
       label: 'Caderno de Erros',
       icon: AlertTriangle,
       badge: activeErrorsCount > 0 ? activeErrorsCount : undefined,
+      badgeTone: 'error',
     },
   ];
 
@@ -82,7 +104,11 @@ export function AppShell({ activeTab, onSelectTab, activeErrorsCount, children }
                 {item.badge !== undefined && (
                   <span
                     className={`px-2 py-0.5 text-[11px] font-bold rounded-full ${
-                      active ? 'bg-white/20 text-white' : 'bg-rose-500/20 text-rose-300'
+                      active
+                        ? 'bg-white/20 text-white'
+                        : item.badgeTone === 'progress'
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : 'bg-rose-500/20 text-rose-300'
                     }`}
                   >
                     {item.badge}
