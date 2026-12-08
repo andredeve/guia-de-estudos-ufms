@@ -6,6 +6,7 @@ import { build } from 'esbuild';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const TMP_BUNDLE = path.join(ROOT, '.tmp-edital-bundle.mjs');
 const OUTPUT_SQL = path.join(ROOT, 'supabase', 'seed_edital_completo.sql');
+const OUTPUT_PARTS_DIR = path.join(ROOT, 'supabase', 'seed_edital_parts');
 
 function sqlStr(val) {
   if (val === null || val === undefined) return 'NULL';
@@ -313,6 +314,7 @@ async function main() {
     // 4. Resumos (Teoria + Revisão Relâmpago + Pegadinhas + Flashcards + Mapa Mental + Checklist)
     lines.push('-- 4. Resumos Completos (Teoria + Revisão + Mapa Mental + Checklist Ativo)');
     const summaryRows = [];
+    const summaryRowByItemId = new Map();
     for (const item of UFMS_EDITAL_CHECKLIST_ITEMS) {
       const c = ALL_CONTENT[item.id];
       const sUuid = getEditalItemSummaryUuid(item.id);
@@ -335,53 +337,64 @@ async function main() {
       ].join('\n');
 
       const minutes = Math.max(1, Number(c.readingTimeMinutes) || 10);
-      summaryRows.push(
-        `    (${sqlStr(sUuid)}, ${sqlStr(tUuid)}, ${sqlStr(item.title)}, ${sqlStr(fullMarkdown)}, ${sqlTextArray(c.keywords)}, ${sqlStr(c.review.mindMapMarkdown)}, ${sqlJsonb(c.review.checklist)}, ${minutes})`,
-      );
+      const row = `    (${sqlStr(sUuid)}, ${sqlStr(tUuid)}, ${sqlStr(item.title)}, ${sqlStr(fullMarkdown)}, ${sqlTextArray(c.keywords)}, ${sqlStr(c.review.mindMapMarkdown)}, ${sqlJsonb(c.review.checklist)}, ${minutes})`;
+      summaryRows.push(row);
+      summaryRowByItemId.set(item.id, row);
     }
 
-    lines.push('INSERT INTO public.summaries (id, topic_id, title, content_markdown, keywords, mind_map_markdown, review_checklist, reading_time_minutes)');
-    lines.push('VALUES');
-    lines.push(summaryRows.join(',\n'));
-    lines.push('ON CONFLICT (id) DO UPDATE SET');
-    lines.push('    title = EXCLUDED.title,');
-    lines.push('    content_markdown = EXCLUDED.content_markdown,');
-    lines.push('    keywords = EXCLUDED.keywords,');
-    lines.push('    mind_map_markdown = EXCLUDED.mind_map_markdown,');
-    lines.push('    review_checklist = EXCLUDED.review_checklist,');
-    lines.push('    reading_time_minutes = EXCLUDED.reading_time_minutes;');
+    const buildSummariesInsert = (rows) => [
+      'INSERT INTO public.summaries (id, topic_id, title, content_markdown, keywords, mind_map_markdown, review_checklist, reading_time_minutes)',
+      'VALUES',
+      rows.join(',\n'),
+      'ON CONFLICT (id) DO UPDATE SET',
+      '    title = EXCLUDED.title,',
+      '    content_markdown = EXCLUDED.content_markdown,',
+      '    keywords = EXCLUDED.keywords,',
+      '    mind_map_markdown = EXCLUDED.mind_map_markdown,',
+      '    review_checklist = EXCLUDED.review_checklist,',
+      '    reading_time_minutes = EXCLUDED.reading_time_minutes;',
+    ];
+
+    lines.push(...buildSummariesInsert(summaryRows));
     lines.push('');
 
     // 5. Questões (261 questões comentadas A–E)
     lines.push('-- 5. Banco de Questões Comentadas A–E (Simulados + Fixação + Caderno de Erros)');
     const qRows = [];
+    const questionRowsByItemId = new Map();
     for (const item of UFMS_EDITAL_CHECKLIST_ITEMS) {
       const c = ALL_CONTENT[item.id];
       const tUuid = getEditalItemTopicUuid(item.id);
       const dUuid = DISCIPLINE_UUID_MAP[item.disciplineCode];
+      const itemQRows = [];
 
       c.questions.forEach((q, qi) => {
         const qUuid = getEditalQuestionUuid(item.id, qi + 1);
         checkUuid(qUuid, `question ${item.id}-q${qi + 1}`);
-        qRows.push(
-          `    (${sqlStr(qUuid)}, ${sqlStr(dUuid)}, ${sqlStr(tUuid)}, 'both', ${sqlStr(q.difficulty)}, ${sqlStr(q.source)}, 2026, ${sqlStr(q.statement)}, ${sqlJsonb(q.options)}, ${sqlStr(q.correct_option)}, ${sqlStr(q.general_commentary)}, ${sqlStr(q.legal_or_normative_ref ?? null)}, ${sqlTextArray(q.tags)}, TRUE)`,
-        );
+        const row = `    (${sqlStr(qUuid)}, ${sqlStr(dUuid)}, ${sqlStr(tUuid)}, 'both', ${sqlStr(q.difficulty)}, ${sqlStr(q.source)}, 2026, ${sqlStr(q.statement)}, ${sqlJsonb(q.options)}, ${sqlStr(q.correct_option)}, ${sqlStr(q.general_commentary)}, ${sqlStr(q.legal_or_normative_ref ?? null)}, ${sqlTextArray(q.tags)}, TRUE)`;
+        qRows.push(row);
+        itemQRows.push(row);
       });
+      questionRowsByItemId.set(item.id, itemQRows);
     }
 
-    lines.push('INSERT INTO public.questions (id, discipline_id, topic_id, question_usage, difficulty, source, year, statement, options, correct_option, general_commentary, legal_or_normative_ref, tags, is_active)');
-    lines.push('VALUES');
-    lines.push(qRows.join(',\n'));
-    lines.push('ON CONFLICT (id) DO UPDATE SET');
-    lines.push('    difficulty = EXCLUDED.difficulty,');
-    lines.push('    source = EXCLUDED.source,');
-    lines.push('    statement = EXCLUDED.statement,');
-    lines.push('    options = EXCLUDED.options,');
-    lines.push('    correct_option = EXCLUDED.correct_option,');
-    lines.push('    general_commentary = EXCLUDED.general_commentary,');
-    lines.push('    legal_or_normative_ref = EXCLUDED.legal_or_normative_ref,');
-    lines.push('    tags = EXCLUDED.tags,');
-    lines.push('    is_active = EXCLUDED.is_active;');
+    const buildQuestionsInsert = (rows) => [
+      'INSERT INTO public.questions (id, discipline_id, topic_id, question_usage, difficulty, source, year, statement, options, correct_option, general_commentary, legal_or_normative_ref, tags, is_active)',
+      'VALUES',
+      rows.join(',\n'),
+      'ON CONFLICT (id) DO UPDATE SET',
+      '    difficulty = EXCLUDED.difficulty,',
+      '    source = EXCLUDED.source,',
+      '    statement = EXCLUDED.statement,',
+      '    options = EXCLUDED.options,',
+      '    correct_option = EXCLUDED.correct_option,',
+      '    general_commentary = EXCLUDED.general_commentary,',
+      '    legal_or_normative_ref = EXCLUDED.legal_or_normative_ref,',
+      '    tags = EXCLUDED.tags,',
+      '    is_active = EXCLUDED.is_active;',
+    ];
+
+    lines.push(...buildQuestionsInsert(qRows));
     lines.push('');
     lines.push('COMMIT;');
     lines.push('');
@@ -396,13 +409,176 @@ async function main() {
     fs.writeFileSync(OUTPUT_SQL, lines.join('\n'), 'utf8');
     const sizeKb = (fs.statSync(OUTPUT_SQL).size / 1024).toFixed(1);
 
+    // 6. Gera versões fracionadas (< 200 KB cada) para colar facilmente no SQL Editor do Supabase
+    fs.mkdirSync(OUTPUT_PARTS_DIR, { recursive: true });
+    for (const oldFile of fs.readdirSync(OUTPUT_PARTS_DIR)) {
+      if (oldFile.endsWith('.sql')) fs.unlinkSync(path.join(OUTPUT_PARTS_DIR, oldFile));
+    }
+
+    const part01Lines = [
+      '-- ============================================================================',
+      '-- Parte 01/10: Disciplinas, 21 Macrotópicos e 87 Subtópicos do Edital UFMS 2026',
+      '-- EXECUTE ESTE ARQUIVO PRIMEIRO no SQL Editor do Supabase (idempotente).',
+      '-- ============================================================================',
+      '',
+      'BEGIN;',
+      '',
+      '-- Disciplinas',
+      'INSERT INTO public.disciplines (id, slug, code, name, question_count, weight, color_hex, icon_name, display_order)',
+      'VALUES',
+      EDITAL_DISCIPLINE_SECTIONS.map((sec) => {
+        const m = discMeta[sec.code];
+        return `    (${sqlStr(DISCIPLINE_UUID_MAP[sec.code])}, ${sqlStr(m.slug)}, ${sqlStr(sec.code)}, ${sqlStr(m.name)}, ${sec.questionCount}, ${sec.weight.toFixed(2)}, ${sqlStr(sec.colorHex)}, ${sqlStr(m.icon)}, ${m.order})`;
+      }).join(',\n'),
+      'ON CONFLICT (id) DO NOTHING;',
+      '',
+      '-- Macrotópicos (21 grupos)',
+      'INSERT INTO public.topics (id, discipline_id, parent_topic_id, code, slug, title, description, importance_level, estimated_minutes, display_order)',
+      'VALUES',
+      groupRows.join(',\n'),
+      'ON CONFLICT (id) DO UPDATE SET',
+      '    title = EXCLUDED.title,',
+      '    description = EXCLUDED.description,',
+      '    importance_level = EXCLUDED.importance_level,',
+      '    display_order = EXCLUDED.display_order;',
+      '',
+      '-- Subtópicos (87 itens)',
+      'INSERT INTO public.topics (id, discipline_id, parent_topic_id, code, slug, title, description, importance_level, estimated_minutes, display_order)',
+      'VALUES',
+      itemTopicRows.join(',\n'),
+      'ON CONFLICT (id) DO UPDATE SET',
+      '    parent_topic_id = EXCLUDED.parent_topic_id,',
+      '    title = EXCLUDED.title,',
+      '    description = EXCLUDED.description,',
+      '    importance_level = EXCLUDED.importance_level,',
+      '    estimated_minutes = EXCLUDED.estimated_minutes,',
+      '    display_order = EXCLUDED.display_order;',
+      '',
+      'COMMIT;',
+      '',
+    ];
+    fs.writeFileSync(path.join(OUTPUT_PARTS_DIR, '01_topicos.sql'), part01Lines.join('\n'), 'utf8');
+
+    const contentParts = [
+      {
+        file: '02_esp_requisitos.sql',
+        label: 'ESP — Grupos 1 e 2 (Engenharia de Software e Requisitos)',
+        match: (id) => id.startsWith('esp-01-') || id.startsWith('esp-02-'),
+      },
+      {
+        file: '03_esp_qualidade_testes.sql',
+        label: 'ESP — Grupo 3 (Qualidade de Software, Testes, CI, TDD e Refactoring)',
+        match: (id) => id.startsWith('esp-03-'),
+      },
+      {
+        file: '04_esp_pmbok_scrum.sql',
+        label: 'ESP — Grupos 4 e 5 (PMBOK 6ª ed. e Scrum)',
+        match: (id) => id.startsWith('esp-04-') || id.startsWith('esp-05-'),
+      },
+      {
+        file: '05_esp_bpmn.sql',
+        label: 'ESP — Grupo 6 (Notação BPMN e BPM)',
+        match: (id) => id.startsWith('esp-06-'),
+      },
+      {
+        file: '06_esp_mps_gestao_in94.sql',
+        label: 'ESP — Grupos 7 a 12 (MPS.BR F, Gestão, Análise de Negócios, PMO, Portfólio e IN 94/2022)',
+        match: (id) =>
+          id.startsWith('esp-07-') ||
+          id.startsWith('esp-08-') ||
+          id.startsWith('esp-09-') ||
+          id.startsWith('esp-10-') ||
+          id.startsWith('esp-11-') ||
+          id.startsWith('esp-12-'),
+      },
+      {
+        file: '07_legislacao.sql',
+        label: 'LEG — Legislação Federal e Normativos Internos UFMS',
+        match: (id) => id.startsWith('leg-'),
+      },
+      {
+        file: '08_rlm_completo.sql',
+        label: 'RLM — Raciocínio Lógico Completo (13 itens)',
+        match: (id) => id.startsWith('rlm-'),
+      },
+      {
+        file: '09_portugues_parte1.sql',
+        label: 'POR — Parte 1: Interpretação, Ortografia e Morfologia (por-01 a por-11)',
+        match: (id) => id.startsWith('por-') && Number(id.slice(4)) <= 11,
+      },
+      {
+        file: '10_portugues_parte2_e_ingles.sql',
+        label: 'POR Parte 2 (Sintaxe: por-12 a por-19) + ING Completo (ing-01 a ing-04)',
+        match: (id) => (id.startsWith('por-') && Number(id.slice(4)) >= 12) || id.startsWith('ing-'),
+      },
+    ];
+
+    const coveredInParts = new Set();
+    const partReports = [
+      {
+        file: '01_topicos.sql',
+        items: UFMS_EDITAL_CHECKLIST_ITEMS.length,
+        questions: 0,
+        kb: (fs.statSync(path.join(OUTPUT_PARTS_DIR, '01_topicos.sql')).size / 1024).toFixed(1),
+      },
+    ];
+
+    contentParts.forEach((part, idx) => {
+      const partItems = UFMS_EDITAL_CHECKLIST_ITEMS.filter((it) => part.match(it.id));
+      const pSummaries = [];
+      const pQuestions = [];
+      for (const it of partItems) {
+        if (coveredInParts.has(it.id)) {
+          throw new Error(`Item duplicado entre partes SQL: ${it.id}`);
+        }
+        coveredInParts.add(it.id);
+        pSummaries.push(summaryRowByItemId.get(it.id));
+        pQuestions.push(...questionRowsByItemId.get(it.id));
+      }
+      const pNum = String(idx + 2).padStart(2, '0');
+      const pLines = [
+        '-- ============================================================================',
+        `-- Parte ${pNum}/10: ${part.label}`,
+        `-- Conteúdo: ${partItems.length} resumo(s) + ${pQuestions.length} questão(ões) comentada(s) A–E`,
+        '-- Pré-requisito: execute 01_topicos.sql antes (script 100% idempotente).',
+        '-- ============================================================================',
+        '',
+        'BEGIN;',
+        '',
+        ...buildSummariesInsert(pSummaries),
+        '',
+        ...buildQuestionsInsert(pQuestions),
+        '',
+        'COMMIT;',
+        '',
+      ];
+      const dest = path.join(OUTPUT_PARTS_DIR, part.file);
+      fs.writeFileSync(dest, pLines.join('\n'), 'utf8');
+      partReports.push({
+        file: part.file,
+        items: partItems.length,
+        questions: pQuestions.length,
+        kb: (fs.statSync(dest).size / 1024).toFixed(1),
+      });
+    });
+
+    if (coveredInParts.size !== UFMS_EDITAL_CHECKLIST_ITEMS.length) {
+      throw new Error(
+        `Partes SQL cobriram ${coveredInParts.size}/${UFMS_EDITAL_CHECKLIST_ITEMS.length} itens!`,
+      );
+    }
+
     console.log('VALIDAÇÃO E GERAÇÃO SQL CONCLUÍDAS COM SUCESSO!');
     console.log(`- Itens validados: ${UFMS_EDITAL_CHECKLIST_ITEMS.length}/87`);
     console.log(`- Grupos pai: ${groupRows.length}`);
     console.log(`- Flashcards totais: ${totalFlashcards}`);
     console.log(`- Questões totais: ${totalQuestions}`);
     console.log(`- Distribuição de gabaritos:`, JSON.stringify(answerDist));
-    console.log(`- Arquivo SQL gerado: ${OUTPUT_SQL} (${sizeKb} KB)`);
+    console.log(`- Arquivo único (psql/CLI): ${OUTPUT_SQL} (${sizeKb} KB)`);
+    console.log(`- Partes para SQL Editor (${partReports.length} arquivos em supabase/seed_edital_parts/):`);
+    for (const r of partReports) {
+      console.log(`  * ${r.file} — ${r.kb} KB (${r.items} itens, ${r.questions}q)`);
+    }
   } finally {
     if (fs.existsSync(TMP_BUNDLE)) {
       fs.unlinkSync(TMP_BUNDLE);
