@@ -12,8 +12,11 @@ import {
   RefreshCw,
   Save,
   Search,
+  Sparkles,
   StickyNote,
 } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
+import { QUESTIONS_PER_EDITAL_ITEM } from '../../data/editalContent';
 import {
   EDITAL_DISCIPLINE_SECTIONS,
   UFMS_EDITAL_CHECKLIST_ITEMS,
@@ -25,6 +28,9 @@ import {
   useUpdateEditalChecklistItem,
   type EditalChecklistProgress,
 } from '../../hooks/useEditalChecklist';
+import { readEditalQuizSummary } from '../../hooks/useEditalItemState';
+import type { EditalStudyTab } from '../../types/editalContent';
+import { EditalItemStudyView } from './EditalItemStudyView';
 
 type StatusFilter = 'all' | 'pending' | 'partial' | 'done';
 
@@ -47,15 +53,22 @@ function getItemCompletionScore(p: EditalChecklistProgress): number {
 }
 
 export function EditalChecklistView() {
+  const { user } = useAuth();
   const { data, isLoading } = useEditalChecklist();
   const updateItem = useUpdateEditalChecklistItem();
 
   const [search, setSearch] = useState('');
-  const [disciplineFilter, setDisciplineFilter] = useState<'all' | 'high_weight' | EditalDisciplineCode>('all');
+  const [disciplineFilter, setDisciplineFilter] = useState<
+    'all' | 'high_weight' | EditalDisciplineCode
+  >('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [collapsedDisciplines, setCollapsedDisciplines] = useState<Record<string, boolean>>({});
   const [openNotesItemId, setOpenNotesItemId] = useState<string | null>(null);
   const [draftNotes, setDraftNotes] = useState<Record<string, string>>({});
+  const [activeStudy, setActiveStudy] = useState<{
+    itemId: string;
+    tab: EditalStudyTab;
+  } | null>(null);
 
   const progressMap = data?.items ?? {};
   const storageMode = data?.storageMode ?? 'supabase';
@@ -63,14 +76,15 @@ export function EditalChecklistView() {
   const getProgress = (itemId: string): EditalChecklistProgress =>
     progressMap[itemId] ?? emptyProgress(itemId);
 
-  const toggleField = (
+  const setField = (
     itemId: string,
     field: 'theory_done' | 'review_done' | 'questions_done',
+    explicitValue?: boolean,
   ) => {
     const current = getProgress(itemId);
     updateItem.mutate({
       ...current,
-      [field]: !current[field],
+      [field]: explicitValue !== undefined ? explicitValue : !current[field],
     });
   };
 
@@ -85,15 +99,30 @@ export function EditalChecklistView() {
     });
   };
 
-  const handleSaveNote = (itemId: string) => {
+  const saveItemNote = (itemId: string, noteText: string) => {
     const current = getProgress(itemId);
-    const noteText = draftNotes[itemId] ?? current.notes;
     updateItem.mutate({
       ...current,
       notes: noteText,
     });
+  };
+
+  const handleSaveInlineNote = (itemId: string) => {
+    const current = getProgress(itemId);
+    const noteText = draftNotes[itemId] ?? current.notes;
+    saveItemNote(itemId, noteText);
     setOpenNotesItemId(null);
   };
+
+  const openStudyItem = (itemId: string, tab: EditalStudyTab) => {
+    setActiveStudy({ itemId, tab });
+  };
+
+  // Resumo de questões já respondidas no navegador (recalcula ao voltar do modo de estudo)
+  const quizSummary = useMemo(
+    () => readEditalQuizSummary(user?.id),
+    [user?.id, activeStudy],
+  );
 
   // Métricas gerais e ponderadas pelos pesos do Edital UFMS
   const stats = useMemo(() => {
@@ -123,6 +152,7 @@ export function EditalChecklistView() {
 
     return {
       total,
+      totalQuestions: total * QUESTIONS_PER_EDITAL_ITEM,
       theoryPct: total > 0 ? Math.round((theoryCount / total) * 100) : 0,
       reviewPct: total > 0 ? Math.round((reviewCount / total) * 100) : 0,
       questionsPct: total > 0 ? Math.round((questionsCount / total) * 100) : 0,
@@ -130,6 +160,45 @@ export function EditalChecklistView() {
       weightedPct: Math.round(weightedPointsCompleted),
     };
   }, [progressMap]);
+
+  // Se o usuário abriu Teoria / Revisão / Questões de um item, renderiza o módulo interativo
+  if (activeStudy) {
+    const idx = UFMS_EDITAL_CHECKLIST_ITEMS.findIndex((i) => i.id === activeStudy.itemId);
+    const activeItem = idx >= 0 ? UFMS_EDITAL_CHECKLIST_ITEMS[idx] : null;
+    const activeSection = activeItem
+      ? EDITAL_DISCIPLINE_SECTIONS.find((s) => s.code === activeItem.disciplineCode) ?? null
+      : null;
+
+    if (activeItem && activeSection) {
+      return (
+        <EditalItemStudyView
+          item={activeItem}
+          section={activeSection}
+          initialTab={activeStudy.tab}
+          progress={getProgress(activeItem.id)}
+          itemIndex={idx}
+          totalItems={UFMS_EDITAL_CHECKLIST_ITEMS.length}
+          hasPrev={idx > 0}
+          hasNext={idx < UFMS_EDITAL_CHECKLIST_ITEMS.length - 1}
+          onPrev={() =>
+            setActiveStudy({
+              itemId: UFMS_EDITAL_CHECKLIST_ITEMS[idx - 1].id,
+              tab: 'theory',
+            })
+          }
+          onNext={() =>
+            setActiveStudy({
+              itemId: UFMS_EDITAL_CHECKLIST_ITEMS[idx + 1].id,
+              tab: 'theory',
+            })
+          }
+          onBack={() => setActiveStudy(null)}
+          onToggleStage={(field, val) => setField(activeItem.id, field, val)}
+          onSaveNote={(note) => saveItemNote(activeItem.id, note)}
+        />
+      );
+    }
+  }
 
   const normalizedSearch = search.trim().toLowerCase();
 
@@ -174,9 +243,19 @@ export function EditalChecklistView() {
             Checklist do Edital UFMS 2026
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Acompanhe cada tópico oficial da prova em 3 etapas: <strong>Teoria</strong>,{' '}
-            <strong>Revisão</strong> e <strong>Questões</strong>.
+            Clique em <strong>Teoria</strong>, <strong>Revisão</strong> ou{' '}
+            <strong>Questões</strong> para abrir o material completo de cada tópico (
+            {stats.total} tópicos • {stats.totalQuestions} questões comentadas A–E). Use o ícone{' '}
+            <span className="inline-flex items-center align-middle px-1 py-0.5 rounded bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-600">
+              ✓
+            </span>{' '}
+            para marcar/desmarcar rapidamente.
           </p>
+        </div>
+
+        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold shrink-0 self-start sm:self-auto">
+          <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+          100% dos itens com estudo integrado
         </div>
       </div>
 
@@ -410,7 +489,8 @@ export function EditalChecklistView() {
                       </span>
                     </div>
                     <div className="text-xs text-slate-500 mt-0.5">
-                      {allSectionItems.length} item(ns) no edital verticalizado
+                      {allSectionItems.length} item(ns) •{' '}
+                      {allSectionItems.length * QUESTIONS_PER_EDITAL_ITEM} questões comentadas
                     </div>
                   </div>
                 </div>
@@ -451,6 +531,7 @@ export function EditalChecklistView() {
                           const allDone = p.theory_done && p.review_done && p.questions_done;
                           const isNoteOpen = openNotesItemId === item.id;
                           const hasNote = Boolean(p.notes && p.notes.trim());
+                          const answeredInQuiz = quizSummary[item.id]?.answered ?? 0;
 
                           return (
                             <div
@@ -461,8 +542,8 @@ export function EditalChecklistView() {
                                   : 'bg-slate-50/60 border-slate-200/80 hover:border-blue-300'
                               }`}
                             >
-                              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-                                {/* Checkbox mestre + título + link oficial */}
+                              <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+                                {/* Checkbox mestre + título clicável + link oficial */}
                                 <div className="flex items-start gap-3 min-w-0 flex-1">
                                   <button
                                     type="button"
@@ -482,13 +563,17 @@ export function EditalChecklistView() {
                                   </button>
 
                                   <div className="min-w-0 flex-1">
-                                    <div
-                                      className={`text-sm font-medium leading-snug ${
-                                        allDone ? 'text-emerald-950 line-through opacity-80' : 'text-slate-800'
+                                    <button
+                                      type="button"
+                                      onClick={() => openStudyItem(item.id, 'theory')}
+                                      className={`text-left text-sm font-medium leading-snug hover:text-blue-700 transition ${
+                                        allDone
+                                          ? 'text-emerald-950 line-through opacity-80'
+                                          : 'text-slate-800'
                                       }`}
                                     >
                                       {item.title}
-                                    </div>
+                                    </button>
                                     <div className="flex flex-wrap items-center gap-3 mt-1">
                                       {item.officialUrl && (
                                         <a
@@ -501,6 +586,12 @@ export function EditalChecklistView() {
                                           Abrir ato oficial UFMS
                                         </a>
                                       )}
+                                      {answeredInQuiz > 0 && (
+                                        <span className="text-[11px] font-semibold text-emerald-700">
+                                          {answeredInQuiz}/{QUESTIONS_PER_EDITAL_ITEM} questão(ões)
+                                          respondida(s)
+                                        </span>
+                                      )}
                                       {hasNote && !isNoteOpen && (
                                         <span className="text-[11px] text-amber-700 font-medium truncate max-w-md">
                                           Nota: {p.notes}
@@ -510,43 +601,125 @@ export function EditalChecklistView() {
                                   </div>
                                 </div>
 
-                                {/* 3 Etapas + Nota */}
-                                <div className="flex flex-wrap items-center gap-1.5 pl-8 lg:pl-0 shrink-0">
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleField(item.id, 'theory_done')}
-                                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                                {/* 3 Etapas (abrir estudo + check rápido) + Nota */}
+                                <div className="flex flex-wrap items-center gap-1.5 pl-8 xl:pl-0 shrink-0">
+                                  {/* Teoria */}
+                                  <div
+                                    className={`inline-flex items-center rounded-lg border overflow-hidden transition ${
                                       p.theory_done
                                         ? 'bg-blue-600 border-blue-600 text-white'
-                                        : 'bg-white border-slate-200 text-slate-600 hover:border-blue-400'
+                                        : 'bg-white border-slate-200 text-slate-700 hover:border-blue-400'
                                     }`}
                                   >
-                                    Teoria
-                                  </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setField(item.id, 'theory_done')}
+                                      title={
+                                        p.theory_done
+                                          ? 'Desmarcar Teoria como concluída'
+                                          : 'Marcar Teoria como concluída'
+                                      }
+                                      aria-label={`Marcar teoria de ${item.title}`}
+                                      className={`px-1.5 py-1.5 border-r transition ${
+                                        p.theory_done
+                                          ? 'border-blue-500 hover:bg-blue-700'
+                                          : 'border-slate-200 hover:bg-blue-50 text-slate-400 hover:text-blue-600'
+                                      }`}
+                                    >
+                                      <Check className="w-3 h-3 stroke-[3]" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => openStudyItem(item.id, 'theory')}
+                                      title="Abrir resumo teórico completo"
+                                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold transition ${
+                                        p.theory_done ? 'hover:bg-blue-700' : 'hover:bg-blue-50/70'
+                                      }`}
+                                    >
+                                      <BookOpen className="w-3 h-3" />
+                                      Teoria
+                                    </button>
+                                  </div>
 
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleField(item.id, 'review_done')}
-                                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                                  {/* Revisão */}
+                                  <div
+                                    className={`inline-flex items-center rounded-lg border overflow-hidden transition ${
                                       p.review_done
                                         ? 'bg-violet-600 border-violet-600 text-white'
-                                        : 'bg-white border-slate-200 text-slate-600 hover:border-violet-400'
+                                        : 'bg-white border-slate-200 text-slate-700 hover:border-violet-400'
                                     }`}
                                   >
-                                    Revisão
-                                  </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setField(item.id, 'review_done')}
+                                      title={
+                                        p.review_done
+                                          ? 'Desmarcar Revisão como concluída'
+                                          : 'Marcar Revisão como concluída'
+                                      }
+                                      aria-label={`Marcar revisão de ${item.title}`}
+                                      className={`px-1.5 py-1.5 border-r transition ${
+                                        p.review_done
+                                          ? 'border-violet-500 hover:bg-violet-700'
+                                          : 'border-slate-200 hover:bg-violet-50 text-slate-400 hover:text-violet-600'
+                                      }`}
+                                    >
+                                      <Check className="w-3 h-3 stroke-[3]" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => openStudyItem(item.id, 'review')}
+                                      title="Abrir revisão rápida, mapa mental e flashcards"
+                                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold transition ${
+                                        p.review_done
+                                          ? 'hover:bg-violet-700'
+                                          : 'hover:bg-violet-50/70'
+                                      }`}
+                                    >
+                                      <RefreshCw className="w-3 h-3" />
+                                      Revisão
+                                    </button>
+                                  </div>
 
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleField(item.id, 'questions_done')}
-                                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                                  {/* Questões */}
+                                  <div
+                                    className={`inline-flex items-center rounded-lg border overflow-hidden transition ${
                                       p.questions_done
                                         ? 'bg-emerald-600 border-emerald-600 text-white'
-                                        : 'bg-white border-slate-200 text-slate-600 hover:border-emerald-400'
+                                        : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-400'
                                     }`}
                                   >
-                                    Questões
-                                  </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setField(item.id, 'questions_done')}
+                                      title={
+                                        p.questions_done
+                                          ? 'Desmarcar Questões como concluídas'
+                                          : 'Marcar Questões como concluídas'
+                                      }
+                                      aria-label={`Marcar questões de ${item.title}`}
+                                      className={`px-1.5 py-1.5 border-r transition ${
+                                        p.questions_done
+                                          ? 'border-emerald-500 hover:bg-emerald-700'
+                                          : 'border-slate-200 hover:bg-emerald-50 text-slate-400 hover:text-emerald-600'
+                                      }`}
+                                    >
+                                      <Check className="w-3 h-3 stroke-[3]" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => openStudyItem(item.id, 'questions')}
+                                      title={`Resolver ${QUESTIONS_PER_EDITAL_ITEM} questões comentadas`}
+                                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold transition ${
+                                        p.questions_done
+                                          ? 'hover:bg-emerald-700'
+                                          : 'hover:bg-emerald-50/70'
+                                      }`}
+                                    >
+                                      <HelpCircle className="w-3 h-3" />
+                                      Questões ({QUESTIONS_PER_EDITAL_ITEM})
+                                    </button>
+                                  </div>
 
                                   <button
                                     type="button"
@@ -588,7 +761,7 @@ export function EditalChecklistView() {
                                   />
                                   <button
                                     type="button"
-                                    onClick={() => handleSaveNote(item.id)}
+                                    onClick={() => handleSaveInlineNote(item.id)}
                                     className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0"
                                   >
                                     <Save className="w-3.5 h-3.5" />

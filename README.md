@@ -16,7 +16,11 @@ Guia de Estudo Pessoal e Plataforma de Simulados focada no **Concurso Público T
 
 1. Acesse o **SQL Editor** do seu projeto Supabase.
 2. Execute primeiro `supabase/migrations/20260101000000_initial_schema.sql` (tabelas, triggers, RPC `finalize_simulation`, views ponderadas e políticas RLS).
-3. Execute em seguida `supabase/seed.sql` (disciplinas, árvore completa de tópicos do Cargo 503, resumos interativos e questões comentadas alternativa por alternativa).
+3. Execute `supabase/migrations/20260102000000_edital_checklist.sql` (sincronização em nuvem do Checklist do Edital).
+4. Execute `supabase/seed.sql` (disciplinas, árvore inicial de tópicos, resumos e questões iniciais).
+5. *(Opcional — recomendado para Simulados e Caderno de Erros)* Execute `supabase/seed_edital_completo.sql` (script idempotente com os **87 tópicos oficiais**, **87 resumos/revisões** e **261 questões comentadas A–E** do Checklist do Edital). O checklist já funciona de imediato no app via carregamento local sob demanda; ao aplicar esse SQL, as questões respondidas no checklist passam também a sincronizar com o Dashboard e o Caderno de Erros.
+
+> Para regerar `supabase/seed_edital_completo.sql` após editar algum arquivo em `src/data/editalContent/`, execute `node scripts/generate-edital-sql.mjs`.
 
 ## Execução Local
 
