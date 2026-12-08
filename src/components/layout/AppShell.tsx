@@ -4,6 +4,7 @@ import {
   BookOpen,
   CalendarClock,
   ClipboardList,
+  FileCheck2,
   GraduationCap,
   LayoutDashboard,
   ListChecks,
@@ -14,7 +15,14 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { ExamCountdownBanner } from '../schedule/ExamCountdownBanner';
 
-export type NavTab = 'dashboard' | 'schedule' | 'checklist' | 'study' | 'simulations' | 'errors';
+export type NavTab =
+  | 'dashboard'
+  | 'schedule'
+  | 'checklist'
+  | 'study'
+  | 'past_exams'
+  | 'simulations'
+  | 'errors';
 
 interface AppShellProps {
   activeTab: NavTab;
@@ -51,6 +59,13 @@ export function AppShell({
       badgeTone: 'progress',
     },
     { id: 'study', label: 'Ementa & Resumos', icon: BookOpen },
+    {
+      id: 'past_exams',
+      label: 'Provas FAPEC',
+      icon: FileCheck2,
+      badge: '110q',
+      badgeTone: 'progress',
+    },
     { id: 'simulations', label: 'Simulados UFMS', icon: ClipboardList },
     {
       id: 'errors',

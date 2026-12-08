@@ -24,6 +24,11 @@ Guia de Estudo Pessoal e Plataforma de Simulados focada no **Concurso Público T
    - O **Checklist do Edital** já funciona de imediato no app via carregamento local sob demanda; ao aplicar os SQLs, as questões respondidas no checklist passam também a sincronizar com o Dashboard e o Caderno de Erros.
 
 > Para regerar os SQLs (`seed_edital_completo.sql` e `seed_edital_parts/*.sql`) após editar algum arquivo em `src/data/editalContent/`, execute `node scripts/generate-edital-sql.mjs`.
+6. *(Opcional — Provas Anteriores Oficiais FAPEC no Supabase)* A aba **Provas FAPEC** já funciona no app sem SQL (`60q` UFMS 2022 + `50q` UFGD 2025). Para incluir também as questões válidas nos **Simulados UFMS** e **Caderno de Erros** em nuvem, execute os arquivos autocontidos em `supabase/seed_provas_fapec/`:
+   - `01_ufms_2022_basicas_q01_a_q30.sql` e `02_ufms_2022_rlm_e_especificas_q31_a_q60.sql` *(UFMS 2022 — Gestão de Projetos, 59 válidas; Q31 anulada)*
+   - `03_ufgd_2025_portugues_e_legislacao.sql` *(UFGD 2025 — Português e Legislação)*
+   - `04_ufgd_2025_especificas_infra_opcional.sql` *(opcional: só rode se quiser incluir Infra/Redes/Datacenter nos simulados)*
+   - Para regerar: `node scripts/generate-past-exams-sql.mjs`.
 
 ## Execução Local
 

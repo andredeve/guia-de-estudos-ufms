@@ -6,6 +6,7 @@ import { DashboardView } from './components/dashboard/DashboardView';
 import { StudyScheduleView } from './components/schedule/StudyScheduleView';
 import { EditalChecklistView } from './components/checklist/EditalChecklistView';
 import { SyllabusView } from './components/study/SyllabusView';
+import { PastExamsView } from './components/exams/PastExamsView';
 import { SimulationHub } from './components/simulations/SimulationHub';
 import { ErrorNotebookView } from './components/errors/ErrorNotebookView';
 import { useErrorNotebook } from './hooks/useSimulations';
@@ -90,6 +91,7 @@ function AuthenticatedApp() {
           onSelectTopic={setSelectedTopicId}
         />
       )}
+      {activeTab === 'past_exams' && <PastExamsView />}
       {activeTab === 'simulations' && <SimulationHub />}
       {activeTab === 'errors' && <ErrorNotebookView />}
     </AppShell>
