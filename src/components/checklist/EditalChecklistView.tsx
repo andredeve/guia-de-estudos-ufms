@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Check,
@@ -9,6 +9,7 @@ import {
   ExternalLink,
   HelpCircle,
   ListChecks,
+  PlayCircle,
   RefreshCw,
   Save,
   Search,
@@ -29,6 +30,7 @@ import {
   type EditalChecklistProgress,
 } from '../../hooks/useEditalChecklist';
 import { readEditalQuizSummary } from '../../hooks/useEditalItemState';
+import { useVideoLessonsProgress } from '../../hooks/useVideoLessonState';
 import type { EditalStudyTab } from '../../types/editalContent';
 import { EditalItemStudyView } from './EditalItemStudyView';
 
@@ -52,10 +54,19 @@ function getItemCompletionScore(p: EditalChecklistProgress): number {
   return count / 3;
 }
 
-export function EditalChecklistView() {
+interface EditalChecklistViewProps {
+  initialStudy?: { itemId: string; tab: EditalStudyTab } | null;
+  onConsumeInitialStudy?: () => void;
+}
+
+export function EditalChecklistView({
+  initialStudy = null,
+  onConsumeInitialStudy,
+}: EditalChecklistViewProps = {}) {
   const { user } = useAuth();
   const { data, isLoading } = useEditalChecklist();
   const updateItem = useUpdateEditalChecklistItem();
+  const { progressMap: videoProgressMap } = useVideoLessonsProgress();
 
   const [search, setSearch] = useState('');
   const [disciplineFilter, setDisciplineFilter] = useState<
@@ -68,7 +79,14 @@ export function EditalChecklistView() {
   const [activeStudy, setActiveStudy] = useState<{
     itemId: string;
     tab: EditalStudyTab;
-  } | null>(null);
+  } | null>(initialStudy);
+
+  useEffect(() => {
+    if (initialStudy) {
+      setActiveStudy(initialStudy);
+      onConsumeInitialStudy?.();
+    }
+  }, [initialStudy, onConsumeInitialStudy]);
 
   const progressMap = data?.items ?? {};
   const storageMode = data?.storageMode ?? 'supabase';
@@ -603,6 +621,25 @@ export function EditalChecklistView() {
 
                                 {/* 3 Etapas (abrir estudo + check rápido) + Nota */}
                                 <div className="flex flex-wrap items-center gap-1.5 pl-8 xl:pl-0 shrink-0">
+                                  {/* Videoaula IA */}
+                                  <button
+                                    type="button"
+                                    onClick={() => openStudyItem(item.id, 'video')}
+                                    title={
+                                      videoProgressMap[item.id]?.watched
+                                        ? 'Videoaula IA assistida — abrir novamente'
+                                        : 'Assistir Videoaula IA deste tópico'
+                                    }
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition ${
+                                      videoProgressMap[item.id]?.watched
+                                        ? 'bg-indigo-600 border-indigo-600 text-white hover:bg-indigo-700'
+                                        : 'bg-white border-slate-200 text-indigo-700 hover:border-indigo-400 hover:bg-indigo-50/70'
+                                    }`}
+                                  >
+                                    <PlayCircle className="w-3.5 h-3.5" />
+                                    Aula
+                                  </button>
+
                                   {/* Teoria */}
                                   <div
                                     className={`inline-flex items-center rounded-lg border overflow-hidden transition ${

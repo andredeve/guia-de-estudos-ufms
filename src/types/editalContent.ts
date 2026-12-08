@@ -1,6 +1,6 @@
 import type { OptionKey, QuestionOption, ReviewChecklistItem } from './database';
 
-export type EditalStudyTab = 'theory' | 'review' | 'questions';
+export type EditalStudyTab = 'theory' | 'video' | 'review' | 'questions';
 
 export interface EditalFlashcard {
   id: string;

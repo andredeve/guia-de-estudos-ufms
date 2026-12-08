@@ -10,6 +10,7 @@ import {
   ListChecks,
   LogOut,
   Menu,
+  PlayCircle,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -19,6 +20,7 @@ export type NavTab =
   | 'dashboard'
   | 'schedule'
   | 'checklist'
+  | 'videos'
   | 'study'
   | 'past_exams'
   | 'simulations'
@@ -29,6 +31,8 @@ interface AppShellProps {
   onSelectTab: (tab: NavTab) => void;
   activeErrorsCount: number;
   editalProgressPct: number;
+  watchedVideosCount: number;
+  totalVideosCount: number;
   children: ReactNode;
 }
 
@@ -37,6 +41,8 @@ export function AppShell({
   onSelectTab,
   activeErrorsCount,
   editalProgressPct,
+  watchedVideosCount,
+  totalVideosCount,
   children,
 }: AppShellProps) {
   const { user, signOut } = useAuth();
@@ -56,6 +62,13 @@ export function AppShell({
       label: 'Checklist Edital UFMS',
       icon: ListChecks,
       badge: `${editalProgressPct}%`,
+      badgeTone: 'progress',
+    },
+    {
+      id: 'videos',
+      label: 'Videoaulas IA',
+      icon: PlayCircle,
+      badge: watchedVideosCount > 0 ? `${watchedVideosCount}/${totalVideosCount}` : `${totalVideosCount}`,
       badgeTone: 'progress',
     },
     { id: 'study', label: 'Ementa & Resumos', icon: BookOpen },

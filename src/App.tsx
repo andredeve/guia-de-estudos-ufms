@@ -5,12 +5,15 @@ import { AppShell, type NavTab } from './components/layout/AppShell';
 import { DashboardView } from './components/dashboard/DashboardView';
 import { StudyScheduleView } from './components/schedule/StudyScheduleView';
 import { EditalChecklistView } from './components/checklist/EditalChecklistView';
+import { VideoLessonsView } from './components/videos/VideoLessonsView';
 import { SyllabusView } from './components/study/SyllabusView';
 import { PastExamsView } from './components/exams/PastExamsView';
 import { SimulationHub } from './components/simulations/SimulationHub';
 import { ErrorNotebookView } from './components/errors/ErrorNotebookView';
 import { useErrorNotebook } from './hooks/useSimulations';
 import { useEditalChecklist } from './hooks/useEditalChecklist';
+import { useVideoLessonsProgress } from './hooks/useVideoLessonState';
+import type { EditalStudyTab } from './types/editalContent';
 import {
   EDITAL_DISCIPLINE_SECTIONS,
   UFMS_EDITAL_CHECKLIST_ITEMS,
@@ -20,8 +23,13 @@ function AuthenticatedApp() {
   const { user, loading } = useAuth();
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
+  const [pendingChecklistStudy, setPendingChecklistStudy] = useState<{
+    itemId: string;
+    tab: EditalStudyTab;
+  } | null>(null);
   const { data: errors = [] } = useErrorNotebook();
   const { data: checklistData } = useEditalChecklist();
+  const { watchedCount: watchedVideosCount } = useVideoLessonsProgress();
 
   const editalProgressPct = useMemo(() => {
     const map = checklistData?.items ?? {};
@@ -65,6 +73,11 @@ function AuthenticatedApp() {
     setActiveTab('study');
   };
 
+  const handleOpenChecklistStudy = (itemId: string, tab: EditalStudyTab) => {
+    setPendingChecklistStudy({ itemId, tab });
+    setActiveTab('checklist');
+  };
+
   return (
     <AppShell
       activeTab={activeTab}
@@ -74,6 +87,8 @@ function AuthenticatedApp() {
       }}
       activeErrorsCount={activeErrorsCount}
       editalProgressPct={editalProgressPct}
+      watchedVideosCount={watchedVideosCount}
+      totalVideosCount={UFMS_EDITAL_CHECKLIST_ITEMS.length}
     >
       {activeTab === 'dashboard' && (
         <DashboardView
@@ -84,7 +99,15 @@ function AuthenticatedApp() {
         />
       )}
       {activeTab === 'schedule' && <StudyScheduleView />}
-      {activeTab === 'checklist' && <EditalChecklistView />}
+      {activeTab === 'checklist' && (
+        <EditalChecklistView
+          initialStudy={pendingChecklistStudy}
+          onConsumeInitialStudy={() => setPendingChecklistStudy(null)}
+        />
+      )}
+      {activeTab === 'videos' && (
+        <VideoLessonsView onOpenChecklistItem={handleOpenChecklistStudy} />
+      )}
       {activeTab === 'study' && (
         <SyllabusView
           selectedTopicId={selectedTopicId}

@@ -1,0 +1,17 @@
+{
+  "esp-01-1": {
+    "audioSlides": [
+      "/videoaulas/audio/esp-01-1/slide-01.mp3",
+      "/videoaulas/audio/esp-01-1/slide-02.mp3",
+      "/videoaulas/audio/esp-01-1/slide-03.mp3",
+      "/videoaulas/audio/esp-01-1/slide-04.mp3",
+      "/videoaulas/audio/esp-01-1/slide-05.mp3",
+      "/videoaulas/audio/esp-01-1/slide-06.mp3",
+      "/videoaulas/audio/esp-01-1/slide-07.mp3",
+      "/videoaulas/audio/esp-01-1/slide-08.mp3",
+      "/videoaulas/audio/esp-01-1/slide-09.mp3"
+    ],
+    "voice": "pt-BR-AntonioNeural",
+    "generatedAt": "2026-12-08T19:49:06.385983+00:00"
+  }
+}

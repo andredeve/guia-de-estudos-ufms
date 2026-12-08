@@ -30,6 +30,30 @@ Guia de Estudo Pessoal e Plataforma de Simulados focada no **Concurso Público T
    - `04_ufgd_2025_especificas_infra_opcional.sql` *(opcional: só rode se quiser incluir Infra/Redes/Datacenter nos simulados)*
    - Para regerar: `node scripts/generate-past-exams-sql.mjs`.
 
+## Videoaulas IA (Híbrido — 100% Gratuito)
+
+Todos os **87 tópicos do edital** já contam com videoaula interativa pronta no app (tanto na nova aba **Videoaulas IA** do menu lateral quanto na aba **Videoaula IA** dentro de cada item do Checklist):
+- **Roteiro e slides automáticos** gerados a partir da teoria, quadros comparativos, mapa mental, pegadinhas FAPEC e questão comentada.
+- **Narração PT-BR instantânea** via Web Speech API do navegador, com legendas sincronizadas (CC), velocidade (`0.75x` a `2x`), tela cheia, capítulos clicáveis e autoplay da próxima aula.
+- **Modo Híbrido (YouTube / MP4 / Drive):** você pode vincular qualquer link externo de vídeo por tópico direto no player.
+- **Voz Neural Gratuita (Microsoft Edge TTS — opcional):** para substituir a voz do navegador por áudio neural MP3 (`pt-BR-AntonioNeural` ou `pt-BR-FranciscaNeural`) sem pagar nada nem usar chave de API:
+
+```bash
+pip install edge-tts
+
+# Gerar áudio neural para 1 tópico específico (teste rápido)
+node scripts/generate-video-lessons.mjs --item esp-01-1
+
+# Gerar áudio neural para uma disciplina inteira (ex.: Peso 2)
+node scripts/generate-video-lessons.mjs --discipline ESP
+
+# Gerar áudio neural para todas as 87 aulas (atualiza public/videoaulas/manifest.json)
+npm run videoaulas:tts
+
+# (Opcional) Renderizar também arquivos .mp4 1280x720 (requer pillow + ffmpeg)
+node scripts/generate-video-lessons.mjs --item esp-01-1 --render-mp4
+```
+
 ## Execução Local
 
 ```bash

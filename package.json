@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "videoaulas:scripts": "node scripts/generate-video-lessons.mjs --scripts-only",
+    "videoaulas:tts": "node scripts/generate-video-lessons.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
