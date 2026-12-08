@@ -19,7 +19,7 @@ Guia de Estudo Pessoal e Plataforma de Simulados focada no **Concurso Público T
 3. Execute `supabase/migrations/20260102000000_edital_checklist.sql` (sincronização em nuvem do Checklist do Edital).
 4. Execute `supabase/seed.sql` (disciplinas, árvore inicial de tópicos, resumos e questões iniciais).
 5. *(Opcional — recomendado para Simulados e Caderno de Erros)* Para popular os **87 tópicos oficiais**, **87 resumos/revisões** e **261 questões comentadas A–E** no Supabase:
-   - **Pelo SQL Editor web (recomendado):** execute em ordem os **10 arquivos menores** (`< 180 KB` cada) em `supabase/seed_edital_parts/` — comece sempre por `01_topicos.sql` e depois `02_` até `10_` (todos são idempotentes).
+   - **Pelo SQL Editor web (recomendado):** execute os arquivos menores (`< 180 KB` cada) em `supabase/seed_edital_parts/` (`02_` até `10_`). Cada arquivo `02`–`10` já é **100% autocontido e idempotente** (cria/atualiza as próprias disciplinas, macrotópicos, subtópicos, resumos e questões, podendo ser rodado em qualquer ordem sem erro de chave estrangeira). O `01_topicos.sql` fica opcional caso queira criar apenas a árvore de tópicos antes.
    - **Via `psql` / CLI:** você pode usar o arquivo único `supabase/seed_edital_completo.sql`.
    - O **Checklist do Edital** já funciona de imediato no app via carregamento local sob demanda; ao aplicar os SQLs, as questões respondidas no checklist passam também a sincronizar com o Dashboard e o Caderno de Erros.
 

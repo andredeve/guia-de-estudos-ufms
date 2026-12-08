@@ -230,19 +230,43 @@ async function main() {
       POR: { slug: 'lingua-portuguesa', name: 'Língua Portuguesa', icon: 'BookOpen', order: 4 },
       ING: { slug: 'lingua-inglesa', name: 'Língua Inglesa', icon: 'Languages', order: 5 },
     };
-    lines.push('INSERT INTO public.disciplines (id, slug, code, name, question_count, weight, color_hex, icon_name, display_order)');
-    lines.push('VALUES');
-    lines.push(
-      EDITAL_DISCIPLINE_SECTIONS.map((sec) => {
-        const m = discMeta[sec.code];
-        return `    (${sqlStr(DISCIPLINE_UUID_MAP[sec.code])}, ${sqlStr(m.slug)}, ${sqlStr(sec.code)}, ${sqlStr(m.name)}, ${sec.questionCount}, ${sec.weight.toFixed(2)}, ${sqlStr(sec.colorHex)}, ${sqlStr(m.icon)}, ${m.order})`;
-      }).join(',\n'),
-    );
-    lines.push('ON CONFLICT (id) DO NOTHING;');
+    const buildDisciplineInsert = (codes) => {
+      const uniqueCodes = [...new Set(codes)];
+      return [
+        'INSERT INTO public.disciplines (id, slug, code, name, question_count, weight, color_hex, icon_name, display_order)',
+        'VALUES',
+        uniqueCodes
+          .map((code) => {
+            const sec = EDITAL_DISCIPLINE_SECTIONS.find((s) => s.code === code);
+            const m = discMeta[code];
+            return `    (${sqlStr(DISCIPLINE_UUID_MAP[code])}, ${sqlStr(m.slug)}, ${sqlStr(sec.code)}, ${sqlStr(m.name)}, ${sec.questionCount}, ${sec.weight.toFixed(2)}, ${sqlStr(sec.colorHex)}, ${sqlStr(m.icon)}, ${m.order})`;
+          })
+          .join(',\n'),
+        'ON CONFLICT DO NOTHING;',
+      ];
+    };
+
+    const discIdExpr = (code) =>
+      `(SELECT id FROM public.disciplines WHERE code = ${sqlStr(code)} LIMIT 1)`;
+
+    lines.push(...buildDisciplineInsert(EDITAL_DISCIPLINE_SECTIONS.map((s) => s.code)));
     lines.push('');
 
-    // 2. Tópicos Pai (Grupos do Edital)
+    // Unicidade estrita de topics.code, topics.slug e integridade referencial
+    const topicCodeSet = new Set();
+    const topicSlugSet = new Set();
+    const topicIdSet = new Set();
+    const registerTopic = (id, code, slug, label) => {
+      if (topicCodeSet.has(code)) errors.push(`topics.code duplicado (${label}): ${code}`);
+      if (topicSlugSet.has(slug)) errors.push(`topics.slug duplicado (${label}): ${slug}`);
+      topicCodeSet.add(code);
+      topicSlugSet.add(slug);
+      topicIdSet.add(id);
+    };
+
+    // 2. Tópicos Pai (Grupos do Edital) — código ED-<DISC>-G<NN> evita colisão com subtópicos ED-<DISC>-<NN>
     const groupRows = [];
+    const groupRowByKey = new Map();
     const groupUuidByKey = new Map();
     const groupOrderByDisc = {};
     for (const item of UFMS_EDITAL_CHECKLIST_ITEMS) {
@@ -255,27 +279,35 @@ async function main() {
         groupUuidByKey.set(key, gUuid);
         const discSection = EDITAL_DISCIPLINE_SECTIONS.find((s) => s.code === item.disciplineCode);
         const importance = discSection.weight >= 2 ? 5 : 4;
-        const code = `ED-${item.disciplineCode}-${String(gIdx).padStart(2, '0')}`;
+        const code = `ED-${item.disciplineCode}-G${String(gIdx).padStart(2, '0')}`;
         const slug = `edital-${item.disciplineCode.toLowerCase()}-g${String(gIdx).padStart(2, '0')}-${slugify(item.groupTitle)}`;
-        groupRows.push(
-          `    (${sqlStr(gUuid)}, ${sqlStr(DISCIPLINE_UUID_MAP[item.disciplineCode])}, NULL, ${sqlStr(code)}, ${sqlStr(slug)}, ${sqlStr(item.groupTitle)}, ${sqlStr('Grupo oficial do Edital Verticalizado UFMS 2026 (Cargo 503).')}, ${importance}, 60, ${100 + gIdx})`,
-        );
+        registerTopic(gUuid, code, slug, `group ${key}`);
+        const row = `    (${sqlStr(gUuid)}, ${discIdExpr(item.disciplineCode)}, NULL, ${sqlStr(code)}, ${sqlStr(slug)}, ${sqlStr(item.groupTitle)}, ${sqlStr('Grupo oficial do Edital Verticalizado UFMS 2026 (Cargo 503).')}, ${importance}, 60, ${100 + gIdx})`;
+        groupRows.push(row);
+        groupRowByKey.set(key, row);
       }
     }
 
+    const buildGroupTopicsInsert = (rows) => [
+      'INSERT INTO public.topics (id, discipline_id, parent_topic_id, code, slug, title, description, importance_level, estimated_minutes, display_order)',
+      'VALUES',
+      rows.join(',\n'),
+      'ON CONFLICT (id) DO UPDATE SET',
+      '    code = EXCLUDED.code,',
+      '    slug = EXCLUDED.slug,',
+      '    title = EXCLUDED.title,',
+      '    description = EXCLUDED.description,',
+      '    importance_level = EXCLUDED.importance_level,',
+      '    display_order = EXCLUDED.display_order;',
+    ];
+
     lines.push('-- 2. Macrotópicos (Grupos do Edital Verticalizado)');
-    lines.push('INSERT INTO public.topics (id, discipline_id, parent_topic_id, code, slug, title, description, importance_level, estimated_minutes, display_order)');
-    lines.push('VALUES');
-    lines.push(groupRows.join(',\n'));
-    lines.push('ON CONFLICT (id) DO UPDATE SET');
-    lines.push('    title = EXCLUDED.title,');
-    lines.push('    description = EXCLUDED.description,');
-    lines.push('    importance_level = EXCLUDED.importance_level,');
-    lines.push('    display_order = EXCLUDED.display_order;');
+    lines.push(...buildGroupTopicsInsert(groupRows));
     lines.push('');
 
     // 3. Subtópicos (87 itens do checklist)
     const itemTopicRows = [];
+    const itemTopicRowById = new Map();
     const childOrderByGroup = {};
     for (const item of UFMS_EDITAL_CHECKLIST_ITEMS) {
       const c = ALL_CONTENT[item.id];
@@ -283,32 +315,42 @@ async function main() {
       checkUuid(tUuid, `topic ${item.id}`);
       const gKey = `${item.disciplineCode}::${item.groupCode}`;
       const parentUuid = groupUuidByKey.get(gKey);
+      if (!topicIdSet.has(parentUuid)) {
+        errors.push(`parent_topic_id ausente para ${item.id}: ${parentUuid}`);
+      }
       childOrderByGroup[gKey] = (childOrderByGroup[gKey] ?? 0) + 1;
       const ord = childOrderByGroup[gKey];
       const discSection = EDITAL_DISCIPLINE_SECTIONS.find((s) => s.code === item.disciplineCode);
       const importance = discSection.weight >= 2 ? 5 : 3;
       const code = `ED-${item.id.toUpperCase()}`;
       const slug = `edital-${item.id.toLowerCase()}`;
+      registerTopic(tUuid, code, slug, `item ${item.id}`);
       const desc = item.officialUrl
         ? `Item oficial do Edital UFMS 2026 (${item.groupTitle}). Ato oficial: ${item.officialUrl}`
         : `Item oficial do Edital UFMS 2026 (${item.groupTitle}).`;
       const minutes = Math.max(5, Math.min(180, Number(c.readingTimeMinutes) || 10));
-      itemTopicRows.push(
-        `    (${sqlStr(tUuid)}, ${sqlStr(DISCIPLINE_UUID_MAP[item.disciplineCode])}, ${sqlStr(parentUuid)}, ${sqlStr(code)}, ${sqlStr(slug)}, ${sqlStr(item.title)}, ${sqlStr(desc)}, ${importance}, ${minutes}, ${ord})`,
-      );
+      const row = `    (${sqlStr(tUuid)}, ${discIdExpr(item.disciplineCode)}, ${sqlStr(parentUuid)}, ${sqlStr(code)}, ${sqlStr(slug)}, ${sqlStr(item.title)}, ${sqlStr(desc)}, ${importance}, ${minutes}, ${ord})`;
+      itemTopicRows.push(row);
+      itemTopicRowById.set(item.id, row);
     }
 
+    const buildItemTopicsInsert = (rows) => [
+      'INSERT INTO public.topics (id, discipline_id, parent_topic_id, code, slug, title, description, importance_level, estimated_minutes, display_order)',
+      'VALUES',
+      rows.join(',\n'),
+      'ON CONFLICT (id) DO UPDATE SET',
+      '    parent_topic_id = EXCLUDED.parent_topic_id,',
+      '    code = EXCLUDED.code,',
+      '    slug = EXCLUDED.slug,',
+      '    title = EXCLUDED.title,',
+      '    description = EXCLUDED.description,',
+      '    importance_level = EXCLUDED.importance_level,',
+      '    estimated_minutes = EXCLUDED.estimated_minutes,',
+      '    display_order = EXCLUDED.display_order;',
+    ];
+
     lines.push('-- 3. Subtópicos (87 itens oficiais do Checklist do Edital)');
-    lines.push('INSERT INTO public.topics (id, discipline_id, parent_topic_id, code, slug, title, description, importance_level, estimated_minutes, display_order)');
-    lines.push('VALUES');
-    lines.push(itemTopicRows.join(',\n'));
-    lines.push('ON CONFLICT (id) DO UPDATE SET');
-    lines.push('    parent_topic_id = EXCLUDED.parent_topic_id,');
-    lines.push('    title = EXCLUDED.title,');
-    lines.push('    description = EXCLUDED.description,');
-    lines.push('    importance_level = EXCLUDED.importance_level,');
-    lines.push('    estimated_minutes = EXCLUDED.estimated_minutes,');
-    lines.push('    display_order = EXCLUDED.display_order;');
+    lines.push(...buildItemTopicsInsert(itemTopicRows));
     lines.push('');
 
     // 4. Resumos (Teoria + Revisão Relâmpago + Pegadinhas + Flashcards + Mapa Mental + Checklist)
@@ -365,13 +407,15 @@ async function main() {
     for (const item of UFMS_EDITAL_CHECKLIST_ITEMS) {
       const c = ALL_CONTENT[item.id];
       const tUuid = getEditalItemTopicUuid(item.id);
-      const dUuid = DISCIPLINE_UUID_MAP[item.disciplineCode];
+      if (!topicIdSet.has(tUuid)) {
+        errors.push(`questions.topic_id ausente para ${item.id}: ${tUuid}`);
+      }
       const itemQRows = [];
 
       c.questions.forEach((q, qi) => {
         const qUuid = getEditalQuestionUuid(item.id, qi + 1);
         checkUuid(qUuid, `question ${item.id}-q${qi + 1}`);
-        const row = `    (${sqlStr(qUuid)}, ${sqlStr(dUuid)}, ${sqlStr(tUuid)}, 'both', ${sqlStr(q.difficulty)}, ${sqlStr(q.source)}, 2026, ${sqlStr(q.statement)}, ${sqlJsonb(q.options)}, ${sqlStr(q.correct_option)}, ${sqlStr(q.general_commentary)}, ${sqlStr(q.legal_or_normative_ref ?? null)}, ${sqlTextArray(q.tags)}, TRUE)`;
+        const row = `    (${sqlStr(qUuid)}, ${discIdExpr(item.disciplineCode)}, ${sqlStr(tUuid)}, 'both', ${sqlStr(q.difficulty)}, ${sqlStr(q.source)}, 2026, ${sqlStr(q.statement)}, ${sqlJsonb(q.options)}, ${sqlStr(q.correct_option)}, ${sqlStr(q.general_commentary)}, ${sqlStr(q.legal_or_normative_ref ?? null)}, ${sqlTextArray(q.tags)}, TRUE)`;
         qRows.push(row);
         itemQRows.push(row);
       });
@@ -418,41 +462,20 @@ async function main() {
     const part01Lines = [
       '-- ============================================================================',
       '-- Parte 01/10: Disciplinas, 21 Macrotópicos e 87 Subtópicos do Edital UFMS 2026',
-      '-- EXECUTE ESTE ARQUIVO PRIMEIRO no SQL Editor do Supabase (idempotente).',
+      '-- Opcional (as partes 02–10 também são autocontidas e criam seus tópicos).',
+      '-- 100% idempotente — seguro para reexecutar no SQL Editor do Supabase.',
       '-- ============================================================================',
       '',
       'BEGIN;',
       '',
       '-- Disciplinas',
-      'INSERT INTO public.disciplines (id, slug, code, name, question_count, weight, color_hex, icon_name, display_order)',
-      'VALUES',
-      EDITAL_DISCIPLINE_SECTIONS.map((sec) => {
-        const m = discMeta[sec.code];
-        return `    (${sqlStr(DISCIPLINE_UUID_MAP[sec.code])}, ${sqlStr(m.slug)}, ${sqlStr(sec.code)}, ${sqlStr(m.name)}, ${sec.questionCount}, ${sec.weight.toFixed(2)}, ${sqlStr(sec.colorHex)}, ${sqlStr(m.icon)}, ${m.order})`;
-      }).join(',\n'),
-      'ON CONFLICT (id) DO NOTHING;',
+      ...buildDisciplineInsert(EDITAL_DISCIPLINE_SECTIONS.map((s) => s.code)),
       '',
       '-- Macrotópicos (21 grupos)',
-      'INSERT INTO public.topics (id, discipline_id, parent_topic_id, code, slug, title, description, importance_level, estimated_minutes, display_order)',
-      'VALUES',
-      groupRows.join(',\n'),
-      'ON CONFLICT (id) DO UPDATE SET',
-      '    title = EXCLUDED.title,',
-      '    description = EXCLUDED.description,',
-      '    importance_level = EXCLUDED.importance_level,',
-      '    display_order = EXCLUDED.display_order;',
+      ...buildGroupTopicsInsert(groupRows),
       '',
       '-- Subtópicos (87 itens)',
-      'INSERT INTO public.topics (id, discipline_id, parent_topic_id, code, slug, title, description, importance_level, estimated_minutes, display_order)',
-      'VALUES',
-      itemTopicRows.join(',\n'),
-      'ON CONFLICT (id) DO UPDATE SET',
-      '    parent_topic_id = EXCLUDED.parent_topic_id,',
-      '    title = EXCLUDED.title,',
-      '    description = EXCLUDED.description,',
-      '    importance_level = EXCLUDED.importance_level,',
-      '    estimated_minutes = EXCLUDED.estimated_minutes,',
-      '    display_order = EXCLUDED.display_order;',
+      ...buildItemTopicsInsert(itemTopicRows),
       '',
       'COMMIT;',
       '',
@@ -525,6 +548,10 @@ async function main() {
 
     contentParts.forEach((part, idx) => {
       const partItems = UFMS_EDITAL_CHECKLIST_ITEMS.filter((it) => part.match(it.id));
+      const pDiscCodes = [];
+      const pGroupKeys = new Set();
+      const pGroupRows = [];
+      const pItemTopicRows = [];
       const pSummaries = [];
       const pQuestions = [];
       for (const it of partItems) {
@@ -532,6 +559,13 @@ async function main() {
           throw new Error(`Item duplicado entre partes SQL: ${it.id}`);
         }
         coveredInParts.add(it.id);
+        pDiscCodes.push(it.disciplineCode);
+        const gKey = `${it.disciplineCode}::${it.groupCode}`;
+        if (!pGroupKeys.has(gKey)) {
+          pGroupKeys.add(gKey);
+          pGroupRows.push(groupRowByKey.get(gKey));
+        }
+        pItemTopicRows.push(itemTopicRowById.get(it.id));
         pSummaries.push(summaryRowByItemId.get(it.id));
         pQuestions.push(...questionRowsByItemId.get(it.id));
       }
@@ -539,14 +573,23 @@ async function main() {
       const pLines = [
         '-- ============================================================================',
         `-- Parte ${pNum}/10: ${part.label}`,
-        `-- Conteúdo: ${partItems.length} resumo(s) + ${pQuestions.length} questão(ões) comentada(s) A–E`,
-        '-- Pré-requisito: execute 01_topicos.sql antes (script 100% idempotente).',
+        `-- Conteúdo: ${pGroupRows.length} grupo(s) + ${partItems.length} tópico(s)/resumo(s) + ${pQuestions.length} questão(ões) A–E`,
+        '-- Arquivo 100% AUTOCONTIDO e IDEMPOTENTE: pode ser executado em qualquer ordem!',
         '-- ============================================================================',
         '',
         'BEGIN;',
         '',
+        '-- Garante disciplina(s) e tópicos necessários (evita erro de FK 23503)',
+        ...buildDisciplineInsert(pDiscCodes),
+        '',
+        ...buildGroupTopicsInsert(pGroupRows),
+        '',
+        ...buildItemTopicsInsert(pItemTopicRows),
+        '',
+        '-- Resumos (Teoria + Revisão + Pegadinhas + Flashcards + Mapa Mental + Checklist)',
         ...buildSummariesInsert(pSummaries),
         '',
+        '-- Questões comentadas A–E',
         ...buildQuestionsInsert(pQuestions),
         '',
         'COMMIT;',
