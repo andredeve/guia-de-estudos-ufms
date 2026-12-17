@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { AcronymText } from '../common/AcronymText';
+import { MarkdownWithAcronyms } from '../common/MarkdownWithAcronyms';
 import {
   AlertTriangle,
   BookOpen,
@@ -17,12 +17,14 @@ import type { OptionKey, Question } from '../../types/database';
 interface FixationQuizProps {
   questions: Question[];
   context?: 'fixation' | 'error_review';
+  discipline?: string | null;
   onAttemptRecorded?: (questionId: string, isCorrect: boolean) => void;
 }
 
 export function FixationQuiz({
   questions,
   context = 'fixation',
+  discipline,
   onAttemptRecorded,
 }: FixationQuizProps) {
   const [index, setIndex] = useState(0);
@@ -109,7 +111,7 @@ export function FixationQuiz({
       {/* Enunciado */}
       <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
         <div className="prose prose-sm max-w-none text-slate-800 font-medium leading-relaxed">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{current.statement}</ReactMarkdown>
+          <MarkdownWithAcronyms discipline={discipline}>{current.statement}</MarkdownWithAcronyms>
         </div>
 
         {/* Alternativas A-E */}
@@ -165,7 +167,9 @@ export function FixationQuiz({
                     {opt.key}
                   </span>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-slate-800 leading-relaxed">{opt.text}</p>
+                    <p className="text-sm text-slate-800 leading-relaxed">
+                      <AcronymText text={opt.text} discipline={discipline} />
+                    </p>
                     {isAnswered && (
                       <div
                         className={`mt-2 text-xs leading-relaxed pt-2 border-t ${
@@ -177,7 +181,7 @@ export function FixationQuiz({
                         <strong className={isRightOption ? 'text-emerald-700' : 'text-rose-700'}>
                           {isRightOption ? 'Justificativa (Correta): ' : 'Por que está incorreta: '}
                         </strong>
-                        {opt.explanation}
+                        <AcronymText text={opt.explanation} discipline={discipline} />
                       </div>
                     )}
                   </div>
@@ -232,10 +236,13 @@ export function FixationQuiz({
               <div className="text-xs font-bold uppercase tracking-wider text-blue-800 mb-1">
                 Comentário Estratégico da Prova
               </div>
-              <p className="leading-relaxed">{current.general_commentary}</p>
+              <p className="leading-relaxed">
+                <AcronymText text={current.general_commentary} discipline={discipline} />
+              </p>
               {current.legal_or_normative_ref && (
                 <p className="text-xs text-blue-700 font-semibold mt-2">
-                  Fundamento / Referência: {current.legal_or_normative_ref}
+                  Fundamento / Referência:{' '}
+                  <AcronymText text={current.legal_or_normative_ref} discipline={discipline} />
                 </p>
               )}
             </div>

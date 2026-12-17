@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   AlertTriangle,
+  BookA,
   BookOpen,
   CalendarClock,
   ClipboardList,
@@ -14,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useAcronymTooltip } from '../../contexts/AcronymTooltipContext';
 import { ExamCountdownBanner } from '../schedule/ExamCountdownBanner';
 
 export type NavTab =
@@ -46,6 +48,7 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const { user, signOut } = useAuth();
+  const { enabled: acronymHintsEnabled, toggleEnabled: toggleAcronymHints } = useAcronymTooltip();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems: {
@@ -150,8 +153,32 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="px-3 pb-2">
+        <div className="px-3 pb-2 space-y-2">
           <ExamCountdownBanner compact onOpenSchedule={() => handleNav('schedule')} />
+          <button
+            type="button"
+            onClick={toggleAcronymHints}
+            title="Ao passar o mouse nas siglas do conteúdo, exibe o nome completo"
+            className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition ${
+              acronymHintsEnabled
+                ? 'bg-blue-500/15 border-blue-400/35 text-blue-200 hover:bg-blue-500/25'
+                : 'bg-slate-800/70 border-slate-700/80 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+            }`}
+          >
+            <span className="inline-flex items-center gap-2 truncate">
+              <BookA className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Siglas ao passar mouse</span>
+            </span>
+            <span
+              className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase shrink-0 ${
+                acronymHintsEnabled
+                  ? 'bg-emerald-500/25 text-emerald-300'
+                  : 'bg-slate-700 text-slate-400'
+              }`}
+            >
+              {acronymHintsEnabled ? 'ON' : 'OFF'}
+            </span>
+          </button>
         </div>
 
         <div className="p-4 mx-3 mb-3 rounded-xl bg-slate-800/80 border border-slate-700/70 text-xs">
@@ -226,14 +253,34 @@ export function AppShell({
             })}
           </nav>
 
-          <button
-            type="button"
-            onClick={() => void signOut()}
-            className="flex items-center justify-center gap-2 w-full py-3 rounded-lg bg-slate-800 text-slate-200 text-sm font-semibold"
-          >
-            <LogOut className="w-4 h-4" />
-            Sair ({user?.email})
-          </button>
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={toggleAcronymHints}
+              className={`flex items-center justify-between w-full px-4 py-2.5 rounded-lg border text-sm font-semibold ${
+                acronymHintsEnabled
+                  ? 'bg-blue-500/20 border-blue-400/40 text-blue-100'
+                  : 'bg-slate-800 border-slate-700 text-slate-300'
+              }`}
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <BookA className="w-4 h-4" />
+                Siglas ao passar o mouse
+              </span>
+              <span className="text-xs font-extrabold uppercase">
+                {acronymHintsEnabled ? 'ON' : 'OFF'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="flex items-center justify-center gap-2 w-full py-3 rounded-lg bg-slate-800 text-slate-200 text-sm font-semibold"
+            >
+              <LogOut className="w-4 h-4" />
+              Sair ({user?.email})
+            </button>
+          </div>
         </div>
       )}
 

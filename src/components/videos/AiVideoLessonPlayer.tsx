@@ -44,6 +44,7 @@ import {
   formatDurationMMSS,
 } from '../../lib/videoLessonBuilder';
 import { resolveExternalVideoUrl } from '../../lib/videoUrlUtils';
+import { AcronymText } from '../common/AcronymText';
 
 const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
 
@@ -799,6 +800,7 @@ export function AiVideoLessonPlayer({
             <div className="relative z-10 flex-1 flex flex-col justify-center px-5 sm:px-9 py-3 overflow-y-auto">
               <SlideCanvas
                 slide={currentSlide}
+                discipline={section.code}
                 accentHex={deck.disciplineColorHex}
                 activeBulletIdx={activeBulletIdx}
                 revealQuestionAnswer={revealQuestionAnswer}
@@ -1328,6 +1330,7 @@ export function AiVideoLessonPlayer({
 
 interface SlideCanvasProps {
   slide: VideoLessonSlide;
+  discipline: string;
   accentHex: string;
   activeBulletIdx: number;
   revealQuestionAnswer: boolean;
@@ -1336,6 +1339,7 @@ interface SlideCanvasProps {
 
 function SlideCanvas({
   slide,
+  discipline,
   accentHex,
   activeBulletIdx,
   revealQuestionAnswer,
@@ -1351,12 +1355,12 @@ function SlideCanvas({
         </div>
 
         <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white leading-tight tracking-tight">
-          {slide.title}
+          <AcronymText text={slide.title} discipline={discipline} tone="dark" />
         </h2>
 
         {slide.leadParagraph && (
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-            {slide.leadParagraph}
+            <AcronymText text={slide.leadParagraph} discipline={discipline} tone="dark" />
           </p>
         )}
 
@@ -1367,7 +1371,7 @@ function SlideCanvas({
                 key={kw}
                 className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/10 text-slate-100 border border-white/10"
               >
-                # {kw}
+                # <AcronymText text={kw} discipline={discipline} tone="dark" />
               </span>
             ))}
           </div>
@@ -1381,7 +1385,7 @@ function SlideCanvas({
     return (
       <div className="w-full max-w-4xl mx-auto space-y-3">
         <h3 className="text-lg sm:text-2xl font-extrabold text-white leading-snug">
-          {slide.title}
+          <AcronymText text={slide.title} discipline={discipline} tone="dark" />
         </h3>
         <div className="overflow-x-auto rounded-xl border border-white/15 bg-slate-900/80 shadow-lg">
           <table className="w-full text-left border-collapse text-xs sm:text-sm">
@@ -1392,7 +1396,7 @@ function SlideCanvas({
                     key={i}
                     className="px-3 py-2.5 font-extrabold text-white border-b border-white/15"
                   >
-                    {h}
+                    <AcronymText text={h} discipline={discipline} tone="dark" />
                   </th>
                 ))}
               </tr>
@@ -1407,7 +1411,7 @@ function SlideCanvas({
                         cIdx === 0 ? 'font-bold text-white' : 'text-slate-200'
                       }`}
                     >
-                      {cell}
+                      <AcronymText text={cell} discipline={discipline} tone="dark" />
                     </td>
                   ))}
                 </tr>
@@ -1427,9 +1431,13 @@ function SlideCanvas({
           <GitBranch className="w-5 h-5 text-violet-400 shrink-0" />
           <div>
             <h3 className="text-lg sm:text-2xl font-extrabold text-white leading-tight">
-              {slide.title}
+              <AcronymText text={slide.title} discipline={discipline} tone="dark" />
             </h3>
-            {slide.subtitle && <p className="text-xs text-slate-400">{slide.subtitle}</p>}
+            {slide.subtitle && (
+              <p className="text-xs text-slate-400">
+                <AcronymText text={slide.subtitle} discipline={discipline} tone="dark" />
+              </p>
+            )}
           </div>
         </div>
 
@@ -1447,7 +1455,9 @@ function SlideCanvas({
                 >
                   {idx + 1}
                 </span>
-                <span className="leading-snug">{branch.title}</span>
+                <span className="leading-snug">
+                  <AcronymText text={branch.title} discipline={discipline} tone="dark" />
+                </span>
               </div>
               {branch.children.length > 0 && (
                 <ul className="space-y-1 pl-7">
@@ -1456,7 +1466,7 @@ function SlideCanvas({
                       key={cIdx}
                       className="text-xs text-slate-300 leading-snug list-disc marker:text-slate-500"
                     >
-                      {child}
+                      <AcronymText text={child} discipline={discipline} tone="dark" />
                     </li>
                   ))}
                 </ul>
@@ -1478,9 +1488,13 @@ function SlideCanvas({
           </div>
           <div>
             <h3 className="text-lg sm:text-2xl font-extrabold text-amber-300 leading-tight">
-              {slide.title}
+              <AcronymText text={slide.title} discipline={discipline} tone="dark" />
             </h3>
-            {slide.subtitle && <p className="text-xs text-amber-100/75">{slide.subtitle}</p>}
+            {slide.subtitle && (
+              <p className="text-xs text-amber-100/75">
+                <AcronymText text={slide.subtitle} discipline={discipline} tone="dark" />
+              </p>
+            )}
           </div>
         </div>
 
@@ -1493,7 +1507,9 @@ function SlideCanvas({
               <span className="w-6 h-6 rounded-full bg-amber-500 text-slate-950 text-xs font-black flex items-center justify-center shrink-0 mt-0.5">
                 !
               </span>
-              <p className="text-xs sm:text-sm text-amber-50 leading-relaxed">{trap}</p>
+              <p className="text-xs sm:text-sm text-amber-50 leading-relaxed">
+                <AcronymText text={trap} discipline={discipline} tone="dark" />
+              </p>
             </div>
           ))}
         </div>
@@ -1507,7 +1523,9 @@ function SlideCanvas({
     return (
       <div className="w-full max-w-4xl mx-auto space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base sm:text-xl font-extrabold text-white">{slide.title}</h3>
+          <h3 className="text-base sm:text-xl font-extrabold text-white">
+            <AcronymText text={slide.title} discipline={discipline} tone="dark" />
+          </h3>
           <button
             type="button"
             onClick={onToggleRevealAnswer}
@@ -1519,7 +1537,7 @@ function SlideCanvas({
 
         <div className="p-3.5 rounded-xl bg-slate-900/90 border border-white/15">
           <p className="text-xs sm:text-sm text-slate-100 leading-relaxed font-medium">
-            {q.statement}
+            <AcronymText text={q.statement} discipline={discipline} tone="dark" />
           </p>
         </div>
 
@@ -1543,7 +1561,9 @@ function SlideCanvas({
                 >
                   {opt.key}
                 </span>
-                <span className="leading-snug">{opt.text}</span>
+                <span className="leading-snug">
+                  <AcronymText text={opt.text} discipline={discipline} tone="dark" />
+                </span>
               </div>
             );
           })}
@@ -1552,7 +1572,7 @@ function SlideCanvas({
         {revealQuestionAnswer && (
           <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-xs text-emerald-100 leading-relaxed">
             <strong className="text-emerald-300">Gabarito {q.correctOption}: </strong>
-            {q.explanation}
+            <AcronymText text={q.explanation} discipline={discipline} tone="dark" />
           </div>
         )}
       </div>
@@ -1565,14 +1585,18 @@ function SlideCanvas({
     <div className="w-full max-w-4xl mx-auto space-y-3.5">
       <div>
         <h3 className="text-lg sm:text-2xl font-extrabold text-white leading-tight">
-          {slide.title}
+          <AcronymText text={slide.title} discipline={discipline} tone="dark" />
         </h3>
-        {slide.subtitle && <p className="text-xs sm:text-sm text-slate-400 mt-1">{slide.subtitle}</p>}
+        {slide.subtitle && (
+          <p className="text-xs sm:text-sm text-slate-400 mt-1">
+            <AcronymText text={slide.subtitle} discipline={discipline} tone="dark" />
+          </p>
+        )}
       </div>
 
       {slide.leadParagraph && (
         <p className="text-xs sm:text-sm text-slate-300 leading-relaxed bg-white/5 border border-white/10 rounded-xl px-4 py-2.5">
-          {slide.leadParagraph}
+          <AcronymText text={slide.leadParagraph} discipline={discipline} tone="dark" />
         </p>
       )}
 
@@ -1598,8 +1622,14 @@ function SlideCanvas({
                   {isRecap ? '✓' : idx + 1}
                 </span>
                 <div className="text-xs sm:text-sm text-slate-100 leading-relaxed">
-                  {b.lead && <strong className="text-white font-bold">{b.lead}: </strong>}
-                  <span className="text-slate-200">{b.text}</span>
+                  {b.lead && (
+                    <strong className="text-white font-bold">
+                      <AcronymText text={b.lead} discipline={discipline} tone="dark" />:{' '}
+                    </strong>
+                  )}
+                  <span className="text-slate-200">
+                    <AcronymText text={b.text} discipline={discipline} tone="dark" />
+                  </span>
                 </div>
               </div>
             );

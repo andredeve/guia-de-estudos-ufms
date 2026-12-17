@@ -12,6 +12,7 @@ import { useErrorNotebook, useUpdateErrorNote } from '../../hooks/useSimulations
 import { ERROR_REASON_LABELS, formatDateBR } from '../../lib/scoring';
 import type { ErrorNotebookEntry, ErrorReason } from '../../types/database';
 import { FixationQuiz } from '../study/FixationQuiz';
+import { AcronymText } from '../common/AcronymText';
 
 export function ErrorNotebookView() {
   const { data: entries = [], isLoading } = useErrorNotebook();
@@ -69,7 +70,11 @@ export function ErrorNotebookView() {
             Voltar ao Caderno
           </button>
         </div>
-        <FixationQuiz questions={[practiceEntry.question]} context="error_review" />
+        <FixationQuiz
+          questions={[practiceEntry.question]}
+          context="error_review"
+          discipline={disciplineMap.get(practiceEntry.question.discipline_id)?.code}
+        />
       </div>
     );
   }
@@ -185,7 +190,7 @@ export function ErrorNotebookView() {
 
                 {q && (
                   <p className="text-sm text-slate-800 font-medium line-clamp-3 leading-relaxed">
-                    {q.statement}
+                    <AcronymText text={q.statement} discipline={disc?.code} />
                   </p>
                 )}
 

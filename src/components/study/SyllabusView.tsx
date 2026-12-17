@@ -18,6 +18,7 @@ import {
 } from '../../hooks/useStudyData';
 import { getDisciplinePointsLabel } from '../../lib/scoring';
 import { SummaryReader } from './SummaryReader';
+import { AcronymText } from '../common/AcronymText';
 
 interface SyllabusViewProps {
   selectedTopicId: string | null;
@@ -208,7 +209,9 @@ export function SyllabusView({ selectedTopicId, onSelectTopic }: SyllabusViewPro
                       </span>
                     </div>
                     {discipline.description && (
-                      <p className="text-xs text-slate-500 mt-1">{discipline.description}</p>
+                      <p className="text-xs text-slate-500 mt-1">
+                        <AcronymText text={discipline.description} discipline={discipline.code} />
+                      </p>
                     )}
                   </div>
                 </div>
@@ -285,10 +288,12 @@ export function SyllabusView({ selectedTopicId, onSelectTopic }: SyllabusViewPro
                               onClick={() => onSelectTopic(root.id)}
                               className="text-left font-bold text-slate-900 hover:text-blue-700 text-sm sm:text-base mt-1 block transition"
                             >
-                              {root.title}
+                              <AcronymText text={root.title} discipline={discipline.code} />
                             </button>
                             {root.description && (
-                              <p className="text-xs text-slate-500 mt-0.5">{root.description}</p>
+                              <p className="text-xs text-slate-500 mt-0.5">
+                                <AcronymText text={root.description} discipline={discipline.code} />
+                              </p>
                             )}
                           </div>
                         </div>
@@ -348,7 +353,7 @@ export function SyllabusView({ selectedTopicId, onSelectTopic }: SyllabusViewPro
                                     )}
                                   </div>
                                   <div className="text-sm font-semibold text-slate-800 mt-0.5">
-                                    {child.title}
+                                    <AcronymText text={child.title} discipline={discipline.code} />
                                   </div>
                                 </div>
                                 <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />

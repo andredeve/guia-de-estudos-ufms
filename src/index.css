@@ -22,3 +22,21 @@
     prose-th:bg-slate-100 prose-th:px-3 prose-th:py-2 prose-th:text-left prose-th:text-xs prose-th:uppercase prose-th:tracking-wider
     prose-td:px-3 prose-td:py-2 prose-td:border-t prose-td:border-slate-200;
 }
+
+/* Tooltip flutuante de siglas (AcronymTooltipContext) */
+abbr[data-acronym] {
+  text-decoration-skip-ink: auto;
+}
+
+@keyframes acronymTooltipIn {
+  from {
+    transform: translateY(3px) scale(0.98);
+  }
+  to {
+    transform: translateY(0) scale(1);
+  }
+}
+
+.acronym-tooltip-enter {
+  animation: acronymTooltipIn 120ms ease-out;
+}

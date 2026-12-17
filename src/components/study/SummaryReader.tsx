@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { AcronymText } from '../common/AcronymText';
+import { MarkdownWithAcronyms } from '../common/MarkdownWithAcronyms';
 import {
   ArrowLeft,
   BookOpen,
@@ -147,10 +147,12 @@ export function SummaryReader({
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2 leading-snug">
-              {topic.title}
+              <AcronymText text={topic.title} discipline={discipline.code} />
             </h1>
             {topic.description && (
-              <p className="text-sm text-slate-500 mt-1">{topic.description}</p>
+              <p className="text-sm text-slate-500 mt-1">
+                <AcronymText text={topic.description} discipline={discipline.code} />
+              </p>
             )}
           </div>
 
@@ -208,7 +210,7 @@ export function SummaryReader({
                 key={kw}
                 className="px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200/80 text-xs font-medium"
               >
-                {kw}
+                <AcronymText text={kw} discipline={discipline.code} />
               </span>
             ))}
           </div>
@@ -265,7 +267,9 @@ export function SummaryReader({
           ) : summary ? (
             <>
               <article className="prose-study">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>{summary.content_markdown}</ReactMarkdown>
+                <MarkdownWithAcronyms discipline={discipline.code}>
+                  {summary.content_markdown}
+                </MarkdownWithAcronyms>
               </article>
 
               {questions.length > 0 && (
@@ -315,7 +319,9 @@ export function SummaryReader({
           {summary?.mind_map_markdown ? (
             <div className="bg-slate-900 text-slate-100 rounded-xl p-5 overflow-x-auto">
               <div className="prose prose-invert prose-sm max-w-none prose-ul:my-1 prose-li:my-0.5">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>{summary.mind_map_markdown}</ReactMarkdown>
+                <MarkdownWithAcronyms discipline={discipline.code} tone="dark">
+                  {summary.mind_map_markdown}
+                </MarkdownWithAcronyms>
               </div>
             </div>
           ) : (
@@ -356,7 +362,7 @@ export function SummaryReader({
                         className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                       />
                       <span className={`text-sm leading-snug ${checked ? 'line-through opacity-80' : ''}`}>
-                        {item.label}
+                        <AcronymText text={item.label} discipline={discipline.code} />
                       </span>
                     </label>
                   );
@@ -401,7 +407,9 @@ export function SummaryReader({
         </div>
       )}
 
-      {activeTab === 'fixation' && <FixationQuiz questions={questions} context="fixation" />}
+      {activeTab === 'fixation' && (
+        <FixationQuiz questions={questions} context="fixation" discipline={discipline.code} />
+      )}
     </div>
   );
 }

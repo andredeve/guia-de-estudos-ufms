@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { AcronymText } from '../common/AcronymText';
+import { MarkdownWithAcronyms } from '../common/MarkdownWithAcronyms';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -284,7 +284,7 @@ export function SimulationRunner({
                 </div>
 
                 <div className="prose prose-sm max-w-none text-slate-800 font-medium">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{q.statement}</ReactMarkdown>
+                  <MarkdownWithAcronyms discipline={disc?.code}>{q.statement}</MarkdownWithAcronyms>
                 </div>
 
                 <div className="space-y-2">
@@ -303,9 +303,11 @@ export function SimulationRunner({
                         }`}
                       >
                         <div className="font-semibold text-sm">
-                          ({opt.key}) {opt.text}
+                          ({opt.key}) <AcronymText text={opt.text} discipline={disc?.code} />
                         </div>
-                        <div className="mt-1 opacity-90">{opt.explanation}</div>
+                        <div className="mt-1 opacity-90">
+                          <AcronymText text={opt.explanation} discipline={disc?.code} />
+                        </div>
                       </div>
                     );
                   })}
@@ -313,10 +315,11 @@ export function SimulationRunner({
 
                 <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 text-xs text-slate-800">
                   <strong className="text-blue-900">Comentário: </strong>
-                  {q.general_commentary}
+                  <AcronymText text={q.general_commentary} discipline={disc?.code} />
                   {q.legal_or_normative_ref && (
                     <div className="mt-1 font-semibold text-blue-700">
-                      Referência: {q.legal_or_normative_ref}
+                      Referência:{' '}
+                      <AcronymText text={q.legal_or_normative_ref} discipline={disc?.code} />
                     </div>
                   )}
                 </div>
@@ -452,7 +455,9 @@ export function SimulationRunner({
           </div>
 
           <div className="prose prose-sm max-w-none text-slate-900 font-medium leading-relaxed">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{currentQ.statement}</ReactMarkdown>
+            <MarkdownWithAcronyms discipline={currentDisc?.code}>
+              {currentQ.statement}
+            </MarkdownWithAcronyms>
           </div>
 
           <div className="mt-5 space-y-2.5">
@@ -476,7 +481,9 @@ export function SimulationRunner({
                   >
                     {opt.key}
                   </span>
-                  <span className="text-sm text-slate-800 leading-relaxed">{opt.text}</span>
+                  <span className="text-sm text-slate-800 leading-relaxed">
+                    <AcronymText text={opt.text} discipline={currentDisc?.code} />
+                  </span>
                 </button>
               );
             })}

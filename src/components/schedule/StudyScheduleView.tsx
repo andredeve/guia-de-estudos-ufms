@@ -20,6 +20,7 @@ import {
   type StudyBlock,
 } from '../../data/ufmsScheduleData';
 import { ExamCountdownBanner } from './ExamCountdownBanner';
+import { AcronymText } from '../common/AcronymText';
 
 type ScheduleTab = 'study_plan' | 'official_dates' | 'edital_xray';
 
@@ -175,9 +176,11 @@ export function StudyScheduleView() {
                       </span>
                     </div>
                     <h3 className="font-extrabold text-slate-900 text-base sm:text-lg mt-1.5">
-                      {week.theme}
+                      <AcronymText text={week.theme} />
                     </h3>
-                    <p className="text-xs text-slate-600 mt-0.5">{week.goal}</p>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      <AcronymText text={week.goal} />
+                    </p>
                   </div>
 
                   <div className="w-full sm:w-36 shrink-0">
@@ -241,10 +244,16 @@ export function StudyScheduleView() {
                               done ? 'text-emerald-950 line-through opacity-75' : 'text-slate-900'
                             }`}
                           >
-                            {block.focusTitle}
+                            <AcronymText
+                              text={block.focusTitle}
+                              discipline={block.disciplineCode === 'SIM' ? undefined : block.disciplineCode}
+                            />
                           </div>
                           <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                            {block.details}
+                            <AcronymText
+                              text={block.details}
+                              discipline={block.disciplineCode === 'SIM' ? undefined : block.disciplineCode}
+                            />
                           </p>
                         </div>
                       </div>
@@ -307,7 +316,9 @@ export function StudyScheduleView() {
                       )}
                     </div>
                     {m.description && (
-                      <p className="text-xs text-slate-600 mt-0.5">{m.description}</p>
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        <AcronymText text={m.description} />
+                      </p>
                     )}
                   </div>
                 </div>
@@ -431,7 +442,7 @@ export function StudyScheduleView() {
                   key={rule}
                   className="p-3 rounded-xl bg-slate-50 border border-slate-200 leading-relaxed"
                 >
-                  {rule}
+                  <AcronymText text={rule} />
                 </li>
               ))}
             </ul>

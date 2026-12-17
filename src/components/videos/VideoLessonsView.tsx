@@ -29,6 +29,7 @@ import {
 } from '../../hooks/useVideoLessonState';
 import type { EditalStudyTab } from '../../types/editalContent';
 import { AiVideoLessonPlayer } from './AiVideoLessonPlayer';
+import { AcronymText } from '../common/AcronymText';
 
 type DisciplineFilter = 'all' | 'high_weight' | EditalDisciplineCode;
 type WatchFilter = 'all' | 'pending' | 'watched';
@@ -479,7 +480,7 @@ export function VideoLessonsView({ onOpenChecklistItem }: VideoLessonsViewProps)
                           isActive ? 'text-blue-900' : 'text-slate-800'
                         }`}
                       >
-                        {item.title}
+                        <AcronymText text={item.title} discipline={item.disciplineCode} />
                       </div>
                     </div>
                   </button>

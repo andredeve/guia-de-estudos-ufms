@@ -33,6 +33,7 @@ import { readEditalQuizSummary } from '../../hooks/useEditalItemState';
 import { useVideoLessonsProgress } from '../../hooks/useVideoLessonState';
 import type { EditalStudyTab } from '../../types/editalContent';
 import { EditalItemStudyView } from './EditalItemStudyView';
+import { AcronymText } from '../common/AcronymText';
 
 type StatusFilter = 'all' | 'pending' | 'partial' | 'done';
 
@@ -540,7 +541,7 @@ export function EditalChecklistView({
                   {groups.map((grp) => (
                     <div key={grp.code} className="p-4 sm:p-5">
                       <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">
-                        {grp.title}
+                        <AcronymText text={grp.title} discipline={section.code} />
                       </div>
 
                       <div className="space-y-2">
@@ -590,7 +591,7 @@ export function EditalChecklistView({
                                           : 'text-slate-800'
                                       }`}
                                     >
-                                      {item.title}
+                                      <AcronymText text={item.title} discipline={section.code} />
                                     </button>
                                     <div className="flex flex-wrap items-center gap-3 mt-1">
                                       {item.officialUrl && (

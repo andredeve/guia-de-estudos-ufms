@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { AcronymText } from '../common/AcronymText';
+import { MarkdownWithAcronyms } from '../common/MarkdownWithAcronyms';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -654,7 +654,10 @@ export function PastExamRunner({
                         {currentPassage.questionNumbers.map((n) => String(n).padStart(2, '0')).join(', ')}
                       </div>
                       <div className="text-sm font-bold text-slate-900 truncate">
-                        {currentPassage.title}
+                        <AcronymText
+                          text={currentPassage.title}
+                          discipline={currentQuestion.mappedDiscipline}
+                        />
                       </div>
                     </div>
                   </div>
@@ -669,13 +672,16 @@ export function PastExamRunner({
                   <div className="px-5 pb-5 pt-2 border-t border-blue-200/70 bg-white/90">
                     {currentPassage.subtitle && (
                       <p className="text-xs font-medium text-slate-500 italic mb-2">
-                        {currentPassage.subtitle}
+                        <AcronymText
+                          text={currentPassage.subtitle}
+                          discipline={currentQuestion.mappedDiscipline}
+                        />
                       </p>
                     )}
                     <div className="prose prose-sm max-w-none text-slate-800 leading-relaxed prose-strong:underline prose-strong:decoration-blue-500 prose-strong:decoration-2 prose-strong:underline-offset-2">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                      <MarkdownWithAcronyms discipline={currentQuestion.mappedDiscipline}>
                         {currentPassage.contentMarkdown}
-                      </ReactMarkdown>
+                      </MarkdownWithAcronyms>
                     </div>
                     {currentPassage.sourceCitation && (
                       <p className="text-[11px] text-slate-500 mt-3 pt-2 border-t border-slate-100">
@@ -748,7 +754,8 @@ export function PastExamRunner({
                           : 'bg-amber-50/80 border-amber-200 text-amber-900'
                       }`}
                     >
-                      <strong>Nota Edital UFMS 2026 (Cargo 503):</strong> {q.editalRelevanceNote}
+                      <strong>Nota Edital UFMS 2026 (Cargo 503):</strong>{' '}
+                      <AcronymText text={q.editalRelevanceNote} discipline={q.mappedDiscipline} />
                     </div>
                   )}
 
@@ -766,7 +773,9 @@ export function PastExamRunner({
 
                   {/* Enunciado */}
                   <div className="mt-4 prose prose-sm max-w-none text-slate-800 font-medium leading-relaxed prose-strong:text-slate-900 prose-blockquote:border-l-4 prose-blockquote:border-blue-500 prose-blockquote:bg-slate-50 prose-blockquote:py-2 prose-blockquote:px-4 prose-blockquote:rounded-r-lg prose-blockquote:not-italic">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{q.statement}</ReactMarkdown>
+                    <MarkdownWithAcronyms discipline={q.mappedDiscipline}>
+                      {q.statement}
+                    </MarkdownWithAcronyms>
                   </div>
 
                   {/* Figura oficial recortada do PDF */}
@@ -843,9 +852,9 @@ export function PastExamRunner({
                             </span>
                             <div className="flex-1 min-w-0">
                               <div className="text-sm text-slate-800 leading-relaxed prose prose-sm max-w-none prose-p:my-0">
-                                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                <MarkdownWithAcronyms discipline={q.mappedDiscipline}>
                                   {opt.text}
-                                </ReactMarkdown>
+                                </MarkdownWithAcronyms>
                               </div>
                               {revealed && opt.explanation && (
                                 <div
@@ -870,7 +879,10 @@ export function PastExamRunner({
                                         ? 'Justificativa (Correta): '
                                         : 'Por que está incorreta: '}
                                   </strong>
-                                  {opt.explanation}
+                                  <AcronymText
+                                    text={opt.explanation}
+                                    discipline={q.mappedDiscipline}
+                                  />
                                 </div>
                               )}
                             </div>
@@ -936,10 +948,16 @@ export function PastExamRunner({
                         <div className="text-xs font-bold uppercase tracking-wider text-blue-800 mb-1">
                           Comentário Estratégico (Padrão FAPEC)
                         </div>
-                        <p className="leading-relaxed">{q.commentary}</p>
+                        <p className="leading-relaxed">
+                          <AcronymText text={q.commentary} discipline={q.mappedDiscipline} />
+                        </p>
                         {q.legalOrNormativeRef && (
                           <p className="text-xs text-blue-700 font-semibold mt-2">
-                            Referência: {q.legalOrNormativeRef}
+                            Referência:{' '}
+                            <AcronymText
+                              text={q.legalOrNormativeRef}
+                              discipline={q.mappedDiscipline}
+                            />
                           </p>
                         )}
                         <div className="flex flex-wrap gap-1.5 mt-2.5">

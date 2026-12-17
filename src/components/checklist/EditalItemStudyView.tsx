@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { AcronymText } from '../common/AcronymText';
+import { MarkdownWithAcronyms } from '../common/MarkdownWithAcronyms';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -222,7 +222,7 @@ export function EditalItemStudyView({
                 {section.code} • Peso {section.weight}
               </span>
               <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
-                {item.groupTitle}
+                <AcronymText text={item.groupTitle} discipline={section.code} />
               </span>
               {content && (
                 <span className="inline-flex items-center gap-1 text-xs text-slate-500">
@@ -233,7 +233,7 @@ export function EditalItemStudyView({
             </div>
 
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2.5 leading-snug">
-              {item.title}
+              <AcronymText text={item.title} discipline={section.code} />
             </h1>
 
             <div className="flex flex-wrap items-center gap-3 mt-2">
@@ -335,7 +335,7 @@ export function EditalItemStudyView({
                 key={kw}
                 className="px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200/80 text-xs font-medium"
               >
-                {kw}
+                <AcronymText text={kw} discipline={section.code} />
               </span>
             ))}
           </div>
@@ -452,7 +452,9 @@ export function EditalItemStudyView({
       {!isLoading && content && activeTab === 'theory' && (
         <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm">
           <article className="prose-study overflow-x-auto">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{content.theoryMarkdown}</ReactMarkdown>
+            <MarkdownWithAcronyms discipline={section.code}>
+              {content.theoryMarkdown}
+            </MarkdownWithAcronyms>
           </article>
 
           <div className="mt-8 pt-6 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-blue-50/70 p-4 rounded-xl border border-blue-100">
@@ -541,7 +543,7 @@ export function EditalItemStudyView({
                     {idx + 1}
                   </span>
                   <div className="prose prose-sm max-w-none prose-p:my-0 prose-strong:text-slate-900">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{bullet}</ReactMarkdown>
+                    <MarkdownWithAcronyms discipline={section.code}>{bullet}</MarkdownWithAcronyms>
                   </div>
                 </li>
               ))}
@@ -600,7 +602,11 @@ export function EditalItemStudyView({
                     flashcardFlipped ? 'text-slate-900' : 'text-white'
                   }`}
                 >
-                  {flashcardFlipped ? currentCard.back : currentCard.front}
+                  <AcronymText
+                    text={flashcardFlipped ? currentCard.back : currentCard.front}
+                    discipline={section.code}
+                    tone={flashcardFlipped ? 'light' : 'dark'}
+                  />
                 </div>
 
                 <div
@@ -670,9 +676,9 @@ export function EditalItemStudyView({
               </p>
               <div className="bg-slate-900 text-slate-100 rounded-xl p-4 sm:p-5 overflow-x-auto">
                 <div className="prose prose-invert prose-sm max-w-none prose-ul:my-1 prose-li:my-0.5">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                  <MarkdownWithAcronyms discipline={section.code} tone="dark">
                     {content.review.mindMapMarkdown}
-                  </ReactMarkdown>
+                  </MarkdownWithAcronyms>
                 </div>
               </div>
             </div>
@@ -691,7 +697,7 @@ export function EditalItemStudyView({
                       className="text-xs text-amber-950 leading-relaxed bg-white/80 border border-amber-200/80 rounded-xl p-3"
                     >
                       <div className="prose prose-xs max-w-none prose-p:my-0 prose-strong:text-amber-950">
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{trap}</ReactMarkdown>
+                        <MarkdownWithAcronyms discipline={section.code}>{trap}</MarkdownWithAcronyms>
                       </div>
                     </li>
                   ))}
@@ -730,7 +736,7 @@ export function EditalItemStudyView({
                         <span
                           className={`text-xs leading-snug ${checked ? 'line-through opacity-80' : ''}`}
                         >
-                          {chk.label}
+                          <AcronymText text={chk.label} discipline={section.code} />
                         </span>
                       </label>
                     );
@@ -860,9 +866,9 @@ export function EditalItemStudyView({
                   Questão {questionIndex + 1} de {questions.length}
                 </div>
                 <div className="prose prose-sm max-w-none text-slate-800 font-medium leading-relaxed prose-blockquote:border-l-4 prose-blockquote:border-blue-500 prose-blockquote:bg-slate-50 prose-blockquote:py-2 prose-blockquote:px-4 prose-blockquote:rounded-r-lg prose-blockquote:not-italic prose-blockquote:text-slate-700">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                  <MarkdownWithAcronyms discipline={section.code}>
                     {currentQuestion.statement}
-                  </ReactMarkdown>
+                  </MarkdownWithAcronyms>
                 </div>
 
                 {/* Alternativas A–E */}
@@ -915,7 +921,9 @@ export function EditalItemStudyView({
                             {opt.key}
                           </span>
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm text-slate-800 leading-relaxed">{opt.text}</p>
+                            <p className="text-sm text-slate-800 leading-relaxed">
+                              <AcronymText text={opt.text} discipline={section.code} />
+                            </p>
                             {isAnswered && (
                               <div
                                 className={`mt-2 text-xs leading-relaxed pt-2 border-t ${
@@ -931,7 +939,7 @@ export function EditalItemStudyView({
                                     ? 'Justificativa (Correta): '
                                     : 'Por que está incorreta: '}
                                 </strong>
-                                {opt.explanation}
+                                <AcronymText text={opt.explanation} discipline={section.code} />
                               </div>
                             )}
                           </div>
@@ -986,10 +994,19 @@ export function EditalItemStudyView({
                       <div className="text-xs font-bold uppercase tracking-wider text-blue-800 mb-1">
                         Comentário Estratégico da Prova
                       </div>
-                      <p className="leading-relaxed">{currentQuestion.general_commentary}</p>
+                      <p className="leading-relaxed">
+                        <AcronymText
+                          text={currentQuestion.general_commentary}
+                          discipline={section.code}
+                        />
+                      </p>
                       {currentQuestion.legal_or_normative_ref && (
                         <p className="text-xs text-blue-700 font-semibold mt-2">
-                          Fundamento / Referência: {currentQuestion.legal_or_normative_ref}
+                          Fundamento / Referência:{' '}
+                          <AcronymText
+                            text={currentQuestion.legal_or_normative_ref}
+                            discipline={section.code}
+                          />
                         </p>
                       )}
                       {currentQuestion.tags.length > 0 && (

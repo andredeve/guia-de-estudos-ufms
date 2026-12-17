@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { AcronymTooltipProvider } from './contexts/AcronymTooltipContext';
 import { AuthScreen } from './components/auth/AuthScreen';
 import { AppShell, type NavTab } from './components/layout/AppShell';
 import { DashboardView } from './components/dashboard/DashboardView';
@@ -124,7 +125,9 @@ function AuthenticatedApp() {
 export default function App() {
   return (
     <AuthProvider>
-      <AuthenticatedApp />
+      <AcronymTooltipProvider>
+        <AuthenticatedApp />
+      </AcronymTooltipProvider>
     </AuthProvider>
   );
 }
