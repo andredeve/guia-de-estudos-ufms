@@ -20,7 +20,9 @@ import {
   useUpsertUserProgress,
 } from '../../hooks/useStudyData';
 import type { Discipline, Topic, UserProgress } from '../../types/database';
+import { useSupabaseTopicVisuals } from '../../hooks/useStudyVisuals';
 import { FixationQuiz } from './FixationQuiz';
+import { StudyVisualGallery } from './StudyVisualGallery';
 
 interface SummaryReaderProps {
   topic: Topic;
@@ -41,6 +43,7 @@ export function SummaryReader({
 }: SummaryReaderProps) {
   const { data: summary, isLoading: loadingSummary } = useSummaryByTopic(topic.id);
   const { data: questions = [] } = useQuestionsByTopic(topic.id, childTopicIds);
+  const { data: visuals = [] } = useSupabaseTopicVisuals(topic.id, topic.title, discipline.code);
   const upsertProgress = useUpsertUserProgress();
 
   const [activeTab, setActiveTab] = useState<ReaderTab>('summary');
@@ -266,6 +269,7 @@ export function SummaryReader({
             </div>
           ) : summary ? (
             <>
+              {visuals.length > 0 && <StudyVisualGallery visuals={visuals} />}
               <article className="prose-study">
                 <MarkdownWithAcronyms discipline={discipline.code}>
                   {summary.content_markdown}
@@ -327,6 +331,11 @@ export function SummaryReader({
           ) : (
             <div className="p-8 text-center text-sm text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
               Mapa mental ainda não cadastrado para este tópico.
+            </div>
+          )}
+          {visuals.length > 0 && (
+            <div className="mt-6 pt-5 border-t border-slate-200">
+              <StudyVisualGallery visuals={visuals} compact />
             </div>
           )}
         </div>

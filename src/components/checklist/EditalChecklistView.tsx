@@ -8,6 +8,7 @@ import {
   CloudOff,
   ExternalLink,
   HelpCircle,
+  Image as ImageIcon,
   ListChecks,
   PlayCircle,
   RefreshCw,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { QUESTIONS_PER_EDITAL_ITEM } from '../../data/editalContent';
+import { EDITAL_ITEMS_WITH_VISUALS } from '../../data/studyVisuals';
 import {
   EDITAL_DISCIPLINE_SECTIONS,
   UFMS_EDITAL_CHECKLIST_ITEMS,
@@ -594,6 +596,12 @@ export function EditalChecklistView({
                                       <AcronymText text={item.title} discipline={section.code} />
                                     </button>
                                     <div className="flex flex-wrap items-center gap-3 mt-1">
+                                      {EDITAL_ITEMS_WITH_VISUALS.has(item.id) && (
+                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-[10.5px] font-bold text-sky-700">
+                                          <ImageIcon className="w-3 h-3" />
+                                          Esquema visual
+                                        </span>
+                                      )}
                                       {item.officialUrl && (
                                         <a
                                           href={item.officialUrl}

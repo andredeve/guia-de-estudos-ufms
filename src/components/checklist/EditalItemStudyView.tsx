@@ -44,6 +44,8 @@ import { getEditalQuestionUuid } from '../../lib/editalUuids';
 import { DIFFICULTY_LABELS } from '../../lib/scoring';
 import type { EditalStudyTab } from '../../types/editalContent';
 import { AiVideoLessonPlayer } from '../videos/AiVideoLessonPlayer';
+import { useEditalItemVisuals } from '../../hooks/useStudyVisuals';
+import { StudyVisualGallery } from '../study/StudyVisualGallery';
 
 interface EditalItemStudyViewProps {
   item: EditalChecklistItem;
@@ -77,6 +79,7 @@ export function EditalItemStudyView({
   onSaveNote,
 }: EditalItemStudyViewProps) {
   const { data: content, isLoading, isError } = useEditalItemContent(item.id);
+  const { data: visuals = [] } = useEditalItemVisuals(item.id);
   const {
     state,
     toggleReviewCheck,
@@ -451,6 +454,7 @@ export function EditalItemStudyView({
       {/* ==================== ABA 1: TEORIA ==================== */}
       {!isLoading && content && activeTab === 'theory' && (
         <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm">
+          {visuals.length > 0 && <StudyVisualGallery visuals={visuals} />}
           <article className="prose-study overflow-x-auto">
             <MarkdownWithAcronyms discipline={section.code}>
               {content.theoryMarkdown}
@@ -661,6 +665,13 @@ export function EditalItemStudyView({
                   {state.knownFlashcards[currentCard.id] ? 'Já domino ✓' : 'Marcar como dominado'}
                 </button>
               </div>
+            </div>
+          )}
+
+          {/* Esquema Visual na Revisão */}
+          {visuals.length > 0 && (
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+              <StudyVisualGallery visuals={visuals} compact />
             </div>
           )}
 
